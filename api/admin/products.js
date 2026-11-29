@@ -97,7 +97,7 @@ async function listInventory(req, res) {
   const items = rows.map(r => ({
     id: r.id, name: r.name, sku: r.sku, categoryName: r.category_name,
     stockQuantity: Number(r.stock_quantity), lowStockThreshold: Number(r.low_stock_threshold),
-    availability: r.availability,
+    availability: (Number(r.stock_quantity) <= 0 && r.availability === 'In Stock') ? 'Out of Stock' : r.availability,
     status: Number(r.stock_quantity) <= 0 ? 'out' : (Number(r.stock_quantity) <= Number(r.low_stock_threshold) ? 'low' : 'ok')
   }));
   return res.status(200).json({
@@ -116,7 +116,8 @@ async function adjustStock(req, res) {
   if (!delta || isNaN(delta)) return res.status(400).json({ ok: false, error: 'Change must be a non-zero number.' });
 
   const rows = await sql`
-    UPDATE products SET stock_quantity = GREATEST(0, stock_quantity + ${delta}), track_inventory = true
+    UPDATE products SET stock_quantity = GREATEST(0, stock_quantity + ${delta}), track_inventory = true,
+      availability = CASE WHEN GREATEST(0, stock_quantity + ${delta}) > 0 AND availability = 'Out of Stock' THEN 'In Stock' ELSE availability END
     WHERE id = ${id} RETURNING id, stock_quantity
   `;
   if (!rows.length) return res.status(404).json({ ok: false, error: 'Product not found.' });
@@ -247,6 +248,9 @@ async function updateProduct(req, res) {
     const before = await sql`SELECT stock_quantity FROM products WHERE id = ${id}`;
     if (!before.length) return res.status(404).json({ ok: false, error: 'Product not found.' });
     const prevStock = Number(before[0].stock_quantity) || 0;
+    // the status follows tracked stock: 0 left reads Out of Stock, a restock from 0 reads In Stock again
+    if (v.trackInventory && v.stockQuantity <= 0 && v.availability === 'In Stock') v.availability = 'Out of Stock';
+    else if (v.trackInventory && v.stockQuantity > 0 && prevStock <= 0 && v.availability === 'Out of Stock') v.availability = 'In Stock';
 
     await sql`
       UPDATE products SET

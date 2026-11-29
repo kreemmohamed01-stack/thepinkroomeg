@@ -170,7 +170,8 @@ async function restockOrderItems(items, orderId, direction) {
     const qty = Math.max(1, Math.round(Number(item.qty) || 1));
     const row = await sql`SELECT track_inventory FROM products WHERE id = ${item.id}`;
     if (!row.length || !row[0].track_inventory) continue;
-    await sql`UPDATE products SET stock_quantity = GREATEST(0, stock_quantity + ${direction * qty}) WHERE id = ${item.id}`;
+    await sql`UPDATE products SET stock_quantity = GREATEST(0, stock_quantity + ${direction * qty}),
+      availability = CASE WHEN GREATEST(0, stock_quantity + ${direction * qty}) > 0 AND availability = 'Out of Stock' THEN 'In Stock' ELSE availability END WHERE id = ${item.id}`;
     await sql`INSERT INTO inventory_log (product_id, change, reason, order_id, note) VALUES (${item.id}, ${direction * qty}, 'order', ${orderId}, ${direction > 0 ? 'Order cancelled' : 'Cancelled order reinstated'})`;
   }
 }

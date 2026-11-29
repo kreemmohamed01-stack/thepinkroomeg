@@ -36,7 +36,7 @@ module.exports = async (req, res) => {
       `,
 
       sql`SELECT count(*)::int AS n FROM products`,
-      sql`SELECT count(*)::int AS n FROM products WHERE availability = 'Out of Stock'`,
+      sql`SELECT count(*)::int AS n FROM products WHERE availability = 'Out of Stock' OR (track_inventory AND stock_quantity <= 0 AND availability = 'In Stock')`,
 
       sql`SELECT id, created_at, customer, pricing, payment_status, order_status FROM orders ORDER BY created_at DESC LIMIT 6`,
 

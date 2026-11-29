@@ -35,7 +35,8 @@ function rowToProduct(row){
     shortDescription: row.short_description,
     material: row.material,
     color: row.color,
-    availability: row.availability,
+    // tracked stock at 0 always reads Out of Stock, whatever the stored label says
+    availability: (row.track_inventory && Number(row.stock_quantity) <= 0 && row.availability === 'In Stock') ? 'Out of Stock' : row.availability,
     hidden: row.is_hidden === true,
     sku: row.sku,
     collection: extra.collection || [],
