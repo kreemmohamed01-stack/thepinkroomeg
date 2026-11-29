@@ -767,7 +767,39 @@
      computed once up front, so that specific bit has to wait. */
   const catalogue = (typeof PRODUCTS !== 'undefined' ? PRODUCTS : []);
 
+  /* The bag lives in the visitor's browser and can be days old. Once the live
+     catalogue is in, drop anything that has since sold out and trim
+     quantities down to what is left, telling the visitor what changed. */
+  function reconcileCart(){
+    if (!catalogue.length || !cart.length) return;
+    const removed = [];
+    let changed = false;
+    const used = {};
+    cart = cart.filter(item => {
+      const p = productById(item.id);
+      if (!p) return true;                       // unknown here: the server still checks at checkout
+      if (isOutOfStock(p, item.color)){ removed.push(item.name); changed = true; return false; }
+      const key = item.id + '|' + (item.color || '');
+      const left = maxQtyFor(p, item.color) - (used[key] || 0);
+      if (left <= 0){ removed.push(item.name); changed = true; return false; }
+      if (item.qty > left){ item.qty = left; changed = true; }
+      used[key] = (used[key] || 0) + item.qty;
+      return true;
+    });
+    if (!changed) return;
+    renderCart();
+    const ar = document.documentElement.lang === 'ar';
+    const msg = removed.length
+      ? (ar ? 'تم حذف منتج نفد من المخزون من سلتك: ' : 'Removed from your bag — now sold out: ') + removed.join('، ')
+      : (ar ? 'تم تعديل الكمية في سلتك حسب المتاح في المخزون' : 'Your bag was updated to match the stock available');
+    let el = document.getElementById('tprMaxToast');
+    notifyMax(0);
+    el = document.getElementById('tprMaxToast');
+    if (el) el.textContent = msg;
+  }
+
   if (typeof PRODUCTS_READY !== 'undefined') {
+    PRODUCTS_READY.then(reconcileCart);
     PRODUCTS_READY.then(()=>{
       const editPicks = [catalogue[0], catalogue[10], catalogue[18]].filter(Boolean);
       $('tprEditGrid').innerHTML = editPicks.map(p => `
