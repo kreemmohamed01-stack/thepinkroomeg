@@ -317,14 +317,20 @@
     // back to saving the order locally so the customer sees success, just
     // flagged `_synced:false` so it's clear this one never reached the
     // server (only exists in this browser until someone notices and re-syncs).
+    // The order only counts once the server has saved it. If the server
+    // rejects it (out of stock, invalid data…) or can't be reached, the
+    // customer sees the real reason and keeps her bag — never a fake
+    // "success" page for an order the shop never received.
     const synced = await syncOrder(order);
-    if (synced.ok){
-      order = synced.order;
-      order._synced = true;
-    } else {
-      order._synced = false;
-      order._notify = { ok:false, error: synced.error };
+    if (!synced.ok){
+      const ar = document.documentElement.lang === 'ar';
+      const fallback = ar
+        ? 'لم يتم تسجيل الطلب. من فضلك حاول مرة أخرى أو تواصل معنا على واتساب.'
+        : 'Your order was not placed. Please try again or message us on WhatsApp.';
+      return { ok:false, error: synced.error ? synced.error + ' — ' + fallback : fallback };
     }
+    order = synced.order;
+    order._synced = true;
 
     const orders = loadOrders();
     orders.push(order);
