@@ -402,8 +402,32 @@ async function notifySubscribersNewProduct(product, emails, baseUrl) {
   return { ok: true, sent, failed };
 }
 
+/* Alert the shop by email whenever the site REJECTS a customer's order
+   (sold out, Cairo-only, bad promo...), so no real customer is ever lost
+   silently. Never throws. */
+async function notifyRejectedOrder(order, reason) {
+  try {
+    const t = getTransporter(); if (!t) return;
+    const o = order || {}; const c = o.customer || {}; const a = o.shippingAddress || {};
+    const name = [c.firstName, c.lastName].filter(Boolean).join(' ') || c.name || '-';
+    const items = (o.items || []).map(i => '<li>' + escapeHtml(i.name || i.id) + (i.color ? ' — ' + escapeHtml(i.color) : '') + ' × ' + (i.qty || 1) + '</li>').join('');
+    await t.transporter.sendMail({
+      from: '"The Pink Room" <' + t.user + '>',
+      to: process.env.SHOP_NOTIFY_EMAIL || t.user,
+      subject: '⚠️ طلب اترفض على الموقع — ' + name + ' ' + (c.phone || ''),
+      html: '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.7">'
+        + '<h2 style="color:#b3261e">⚠️ عميل حاول يطلب والموقع رفض الطلب</h2>'
+        + '<p><b>السبب:</b> ' + escapeHtml(reason) + '</p>'
+        + '<p><b>الاسم:</b> ' + escapeHtml(name) + '<br><b>الموبايل:</b> ' + escapeHtml(c.phone || '-') + '<br><b>الإيميل:</b> ' + escapeHtml(c.email || '-')
+        + '<br><b>العنوان:</b> ' + escapeHtml([a.street || a.address, a.area, a.city, a.governorate].filter(Boolean).join('، ') || '-') + '</p>'
+        + '<p><b>المنتجات:</b></p><ul dir="ltr">' + items + '</ul>'
+        + '<p>كلّم العميل عشان تكمّل معاه الطلب يدوي.</p></div>'
+    });
+  } catch (e) { /* alert must never break checkout */ }
+}
+
 module.exports = {
-  notifyOrder,
+  notifyOrder, notifyRejectedOrder,
   sendNewsletterWelcome, notifySubscribersNewProduct,
   unsubscribeToken, verifyUnsubscribeToken
 };

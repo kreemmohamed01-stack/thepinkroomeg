@@ -20,7 +20,7 @@
    ============================================================ */
 
 const { sql } = require('./_lib/db');
-const { notifyOrder } = require('./_lib/notify');
+const { notifyOrder, notifyRejectedOrder } = require('./_lib/notify');
 const { validateCoupon } = require('./_lib/coupons');
 const { getSetting } = require('./_lib/settings');
 const { getActivePromotions, effectivePrice } = require('./_lib/promotions');
@@ -382,6 +382,20 @@ async function uploadPaymentReceipt(req, res) {
 }
 
 async function createOrder(req, res) {
+  // every rejection of a real order attempt also emails the shop
+  const _status = res.status.bind(res);
+  res.status = (code) => {
+    const r = _status(code);
+    if (code >= 400 && code !== 405) {
+      const _json = r.json.bind(r);
+      r.json = async (payload) => {
+        const o = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body); } catch (e) { return null; } })() : req.body;
+        if (o && o.customer && (o.customer.phone || o.customer.email)) await notifyRejectedOrder(o, (payload && payload.error) || ('HTTP ' + code));
+        return _json(payload);
+      };
+    }
+    return r;
+  };
   let order = req.body;
   if (typeof order === 'string') {
     try { order = JSON.parse(order); } catch (e) { return res.status(400).json({ ok: false, error: 'Invalid JSON body.' }); }
