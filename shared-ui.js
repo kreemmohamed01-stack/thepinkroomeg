@@ -815,13 +815,16 @@
     sClear.classList.add('show');
     sDefault.classList.add('tpr-hidden');
 
-    const hits = catalogue.filter(p =>
-      p.name.toLowerCase().includes(term) ||
-      p.categoryName.toLowerCase().includes(term) ||
-      (p.subcategoryName || '').toLowerCase().includes(term) ||
-      (p.material || '').toLowerCase().includes(term) ||
-      (p.color || '').toLowerCase().includes(term)
-    ).slice(0, 8);
+    // every word must appear somewhere (any order); a match in the name ranks first
+    const norm = v => String(v == null ? '' : v).toLowerCase().replace(/[–—\-_,.|×]+/g, ' ');
+    const words = norm(term).split(/\s+/).filter(Boolean);
+    const hits = catalogue.map(p => {
+      const name = norm(p.name);
+      const hay = [name, norm(p.slug), norm(p.categoryName), norm(p.subcategoryName), norm(p.material), norm(p.color),
+        norm(p.sizeLabel), norm(p.shortDescription), Array.isArray(p.colors) ? norm(p.colors.map(c => c && c.name).join(' ')) : ''].join(' ');
+      if (!words.every(w => hay.includes(w))) return null;
+      return { p, score: words.filter(w => name.includes(w)).length * 10 + (name.startsWith(words[0]) ? 5 : 0) };
+    }).filter(Boolean).sort((x, y) => y.score - x.score).map(x => x.p).slice(0, 8);
 
     if (!hits.length){
       sResults.classList.add('tpr-hidden');
@@ -837,9 +840,9 @@
         <div class="tpr-result-img"><img src="${tprThumb((p.images&&p.images[0])||'logo-beige.png', 150)}" alt="" loading="lazy" decoding="async"></div>
         <div class="tpr-result-info">
           <div class="tpr-result-name">${p.name}</div>
-          <div class="tpr-result-cat">${p.subcategoryName || p.categoryName}</div>
+          <div class="tpr-result-cat">${p.subcategoryName || p.categoryName || ''}</div>
         </div>
-        <div class="tpr-result-price">EGP ${(p.salePrice||p.price).toLocaleString()}</div>
+        <div class="tpr-result-price">${(p.salePrice||p.price) ? 'EGP ' + Number(p.salePrice||p.price).toLocaleString() : ''}</div>
       </a>`).join('');
   }
 
