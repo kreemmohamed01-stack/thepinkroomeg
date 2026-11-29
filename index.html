@@ -3843,7 +3843,7 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
         var add = $('lxLookAdd');
         if (add) add.addEventListener('click', function(){
           if (!window.TPR) { location.href = href(p); return; }
-          window.TPR.addToCart(p); add.textContent = T.added;
+          if (window.TPR.addToCart(p) === false) return; add.textContent = T.added;
           setTimeout(function(){ add.textContent = T.add; if (window.TPR.openCart) window.TPR.openCart(); }, 500);
         });
         stage.classList.remove('swap'); card.classList.remove('swap');

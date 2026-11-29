@@ -390,7 +390,7 @@ async function createOrder(req, res) {
       const _json = r.json.bind(r);
       r.json = async (payload) => {
         const o = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body); } catch (e) { return null; } })() : req.body;
-        if (o && o.customer && (o.customer.phone || o.customer.email)) await notifyRejectedOrder(o, (payload && payload.error) || ('HTTP ' + code));
+        if (o && o.customer && (o.customer.phone || o.customer.email) && !(payload && payload.code === 'DUP_ID')) await notifyRejectedOrder(o, (payload && payload.error) || ('HTTP ' + code));
         return _json(payload);
       };
     }
@@ -405,6 +405,19 @@ async function createOrder(req, res) {
   if (validationError) return res.status(400).json({ ok: false, error: validationError });
 
   if (!sql) return res.status(500).json({ ok: false, error: 'Database is not configured.' });
+
+  // Retry-safe: if this exact order was already saved (the first reply got
+  // lost on a weak connection / timeout and the customer pressed again),
+  // confirm it instead of rejecting it for "no stock" or "duplicate id".
+  try {
+    const prev = await sql`SELECT * FROM orders WHERE id = ${order.id}`;
+    if (prev.length) {
+      const c = order.customer || {};
+      const same = (c.phone && prev[0].customer_phone === c.phone) || (c.email && prev[0].customer_email === c.email);
+      if (same) return res.status(200).json({ ok: true, order: rowToOrder(prev[0]), _retry: true });
+      return res.status(409).json({ ok: false, error: 'That order id already exists — please try again.', code: 'DUP_ID' });
+    }
+  } catch (e) { /* fall through to the normal insert */ }
 
   // products the dashboard marked "Cairo delivery only" can't ship anywhere
   // else — enforced here too so an old cart or a tampered request can't slip by
@@ -455,7 +468,7 @@ async function createOrder(req, res) {
     // the order row didn't save — put back any stock we already reserved
     try { await releaseTaken(stock.taken || []); } catch (e2) {}
     if (e.message && /duplicate key/i.test(e.message)) {
-      return res.status(409).json({ ok: false, error: 'That order id already exists — please try again.' });
+      return res.status(409).json({ ok: false, error: 'That order id already exists — please try again.', code: 'DUP_ID' });
     }
     console.error('[orders] insert failed:', e);
     return res.status(500).json({ ok: false, error: 'Could not save the order.' });

@@ -289,8 +289,15 @@
     try { paymentResult = await provider.process(state); }
     catch(e){ return { ok:false, error: e.message || 'Payment could not be processed.' }; }
 
+    // the same attempt keeps the same order number until it succeeds, so a
+    // retry after a lost reply is recognised by the server, never doubled
+    const PENDING_KEY = 'tpr_pending_order_id';
+    let pendingId = null;
+    try { pendingId = localStorage.getItem(PENDING_KEY); } catch(e){}
+    if (!pendingId){ pendingId = generateOrderId(); try { localStorage.setItem(PENDING_KEY, pendingId); } catch(e){} }
+
     let order = {
-      id: generateOrderId(),
+      id: pendingId,
       createdAt: Date.now(),
       customer: state.customer,
       shippingAddress: state.shippingAddress,
@@ -322,6 +329,12 @@
     // customer sees the real reason and keeps her bag — never a fake
     // "success" page for an order the shop never received.
     const synced = await syncOrder(order);
+    if (!synced.ok && synced.code === 'DUP_ID'){
+      // number already used by someone else — pick a fresh one and retry once
+      order.id = generateOrderId();
+      try { localStorage.setItem(PENDING_KEY, order.id); } catch(e){}
+      Object.assign(synced, await syncOrder(order));
+    }
     if (!synced.ok){
       const ar = document.documentElement.lang === 'ar';
       const fallback = ar
@@ -331,6 +344,7 @@
     }
     order = synced.order;
     order._synced = true;
+    try { localStorage.removeItem(PENDING_KEY); } catch(e){}
 
     const orders = loadOrders();
     orders.push(order);
@@ -386,7 +400,7 @@
         body: JSON.stringify(order)
       });
       const data = await resp.json().catch(() => ({}));
-      if (!resp.ok || !data.ok) return { ok:false, error: data.error || ('Server responded ' + resp.status) };
+      if (!resp.ok || !data.ok) return { ok:false, code: data.code, error: data.error || ('Server responded ' + resp.status) };
       return { ok:true, order: data.order };
     } catch(e){
       // most likely: no backend deployed yet, or the visitor is offline.
