@@ -599,7 +599,7 @@ function cardMarkup(p, i){
             : p.salePrice ? `<span class="card-tag sale">${t('saleTag')}</span>` : (p.isNew ? `<span class="card-tag">${t('newTag')}</span>` : '');
   const price = p.salePrice
     ? `${money(p.salePrice)} <span class="was">${money(p.price)}</span> <span class="pct">-${pct}%</span>`
-    : (p.price != null ? money(p.price) : `<span class="tbc">EGP &mdash;</span>`);
+    : (p.price != null ? money(p.price) : window.tprSizeMin(p) ? window.tprFromLabel() + money(window.tprSizeMin(p)) : `<span class="tbc">EGP &mdash;</span>`);
   const addBtn = oos
     ? `<button class="card-add is-oos" disabled>${t('soldOut')}</button>`
     : `<button class="card-add" data-add="${p.id}">${t('addToBag')}</button>`;

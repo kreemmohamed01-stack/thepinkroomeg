@@ -1038,7 +1038,7 @@ function applyFilters(list){
     if (f.availability.length && !f.availability.includes(p.availability)) return false;
     if (f.collection.length && !f.collection.some(c => p.collection.includes(c))) return false;
     // products still awaiting a price aren't excluded by the price slider
-    const effective = p.salePrice || p.price;
+    const effective = p.salePrice || p.price || window.tprSizeMin(p);
     if (state.maxPrice !== null && effective != null && effective > state.maxPrice) return false;
     return true;
   });
@@ -1048,8 +1048,8 @@ function sortProducts(list){
   const out = [...list];
   switch(state.sort){
     case 'newest':     out.sort((a,b) => b.createdAt - a.createdAt); break;
-    case 'price-asc':  out.sort((a,b) => (a.salePrice||a.price) - (b.salePrice||b.price)); break;
-    case 'price-desc': out.sort((a,b) => (b.salePrice||b.price) - (a.salePrice||a.price)); break;
+    case 'price-asc':  { const ep = x => x.salePrice || x.price || window.tprSizeMin(x) || 0; out.sort((a,b) => ep(a) - ep(b)); } break;
+    case 'price-desc': { const ep = x => x.salePrice || x.price || window.tprSizeMin(x) || 0; out.sort((a,b) => ep(b) - ep(a)); } break;
     default: break; // featured = catalogue order
   }
   return out;
@@ -1094,7 +1094,7 @@ function buildFilterMarkup(){
   groups.push({ key:'availability', label:t('filterAvailability'), options:optionsFor('availability') });
   groups.push({ key:'collection', label:t('filterCollection'), options:optionsFor('collection') });
 
-  const prices = scopedProducts().map(p => p.salePrice || p.price).filter(n => n != null);
+  const prices = scopedProducts().map(p => p.salePrice || p.price || window.tprSizeMin(p)).filter(n => n != null);
   const min = prices.length ? Math.min(...prices) : 0;
   const max = prices.length ? Math.max(...prices) : 15000;
 
@@ -1202,7 +1202,7 @@ function cardMarkup(p, i){
   const pct = p.salePrice ? Math.round((1 - p.salePrice / p.price) * 100) : 0;
   const price = p.salePrice
     ? `${money(p.salePrice)} <span class="was">${money(p.price)}</span> <span class="pct">-${pct}%</span>`
-    : (p.price != null ? money(p.price) : `<span class="tbc">EGP &mdash;</span>`);
+    : (p.price != null ? money(p.price) : window.tprSizeMin(p) ? window.tprFromLabel() + money(window.tprSizeMin(p)) : `<span class="tbc">EGP &mdash;</span>`);
   const addBtn = oos
     ? `<button class="card-add is-oos" disabled>${t('soldOut')}</button>`
     : `<button class="card-add" data-add="${p.id}">${t('addToBag')}</button>`;

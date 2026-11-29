@@ -1,3 +1,11 @@
+/* Products priced per size (no single price) show "From <lowest size price>"
+   on cards, search and lists instead of an empty / 0 price. */
+window.tprSizeMin = function(p){
+  if (!p || !Array.isArray(p.sizeOptions)) return null;
+  const v = p.sizeOptions.map(s => Number(s && s.price)).filter(n => n > 0);
+  return v.length ? Math.min.apply(null, v) : null;
+};
+window.tprFromLabel = function(){ return document.documentElement.lang === 'ar' ? 'يبدأ من ' : 'From '; };
 /* ============================================================
    THE PINK ROOM — shared chrome controller
    Injects the navbar, menu drawer, cart drawer, search drawer and
@@ -874,7 +882,7 @@
           <div class="tpr-result-name">${p.name}</div>
           <div class="tpr-result-cat">${p.subcategoryName || p.categoryName || ''}</div>
         </div>
-        <div class="tpr-result-price">${(p.salePrice||p.price) ? 'EGP ' + Number(p.salePrice||p.price).toLocaleString() : ''}</div>
+        <div class="tpr-result-price">${(p.salePrice||p.price) ? 'EGP ' + Number(p.salePrice||p.price).toLocaleString() : (window.tprSizeMin(p) ? window.tprFromLabel() + 'EGP ' + window.tprSizeMin(p).toLocaleString() : '')}</div>
       </a>`).join('');
   }
 

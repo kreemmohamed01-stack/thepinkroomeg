@@ -3453,7 +3453,7 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
     const onSale = p.salePrice != null;
     const priceHtml = onSale
       ? `${money(p.salePrice)} <span class="was">${money(p.price)}</span>`
-      : money(p.price != null ? p.price : 0);
+      : (p.price != null ? money(p.price) : window.tprSizeMin(p) ? window.tprFromLabel() + money(window.tprSizeMin(p)) : '');
     return `<a class="ts-card" href="product.html?slug=${encodeURIComponent(p.slug)}">
       <div class="ts-card-inner">
         <div class="ts-card-img">
@@ -3767,6 +3767,7 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
   function thumb(src, w){ return window.tprThumb ? window.tprThumb(src, w) : src; }
   function priceHtml(p){
     if (p.salePrice != null && p.price != null && p.salePrice < p.price) return money(p.salePrice) + ' <s>' + money(p.price) + '</s>';
+    if (p.salePrice == null && p.price == null) return window.tprSizeMin && window.tprSizeMin(p) ? window.tprFromLabel() + money(window.tprSizeMin(p)) : '';
     return money(p.salePrice != null ? p.salePrice : p.price);
   }
   function cleanName(n){ return String(n||'').split(/\s+-\s+size\b|\s+\|\s+|\s+–\s+/i)[0].trim(); }
