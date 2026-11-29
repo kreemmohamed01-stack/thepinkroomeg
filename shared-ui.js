@@ -51,6 +51,44 @@
     return false;
   }
 
+  /* How many of this product (in this color) can be bought at most:
+     the tracked stock, or no limit for made-to-order pieces. Sizes share
+     their color's stock, so the cap covers all sizes of one color together. */
+  function maxQtyFor(p, colorName){
+    if (!p) return Infinity;
+    if (colorName && Array.isArray(p.colors) && p.colors.length){
+      const c = p.colors.find(c => c.name === colorName);
+      return c ? Math.max(0, Number(c.stockQuantity) || 0) : 0;
+    }
+    if (p.trackInventory) return Math.max(0, Number(p.stockQuantity) || 0);
+    return Infinity;
+  }
+  function productById(id){
+    const list = window.PRODUCTS || [];
+    return list.find(x => String(x.id) === String(id)) || null;
+  }
+  /* small toast: "only N available" when the customer hits the stock cap */
+  let maxToastTimer;
+  function notifyMax(n){
+    const I = window.TPR_I18N;
+    let msg = I && I.t ? I.t('maxQtyReached') : '';
+    if (!msg || msg === 'maxQtyReached') msg = 'Only {n} available — that’s the maximum for this piece';
+    msg = msg.replace('{n}', n);
+    let el = document.getElementById('tprMaxToast');
+    if (!el){
+      el = document.createElement('div'); el.id = 'tprMaxToast'; el.setAttribute('role','status'); el.setAttribute('aria-live','polite');
+      el.style.cssText = 'position:fixed;left:50%;bottom:28px;z-index:2147483600;transform:translate(-50%,20px);opacity:0;max-width:calc(100% - 32px);'+
+        'background:#14110f;color:#f8f4ee;border:1px solid rgba(201,169,124,.55);padding:13px 20px;border-radius:40px;'+
+        "font:500 13px/1.4 'Poppins',sans-serif;letter-spacing:.2px;text-align:center;box-shadow:0 12px 34px rgba(0,0,0,.28);"+
+        'transition:opacity .35s ease,transform .45s cubic-bezier(.16,1,.3,1);pointer-events:none;';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    requestAnimationFrame(()=>{ el.style.opacity = '1'; el.style.transform = 'translate(-50%,0)'; });
+    clearTimeout(maxToastTimer);
+    maxToastTimer = setTimeout(()=>{ el.style.opacity = '0'; el.style.transform = 'translate(-50%,20px)'; }, 2600);
+  }
+
   /* ---------- cart storage (shared across pages) ---------- */
   function loadCart(){
     try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; }
@@ -574,6 +612,13 @@
     const item = cart.find(i => String(i.id) === String(id)); if(!item) return;
 
     if (e.target.closest('.plus')){
+      const prod = productById(item.id);
+      if (prod){
+        const max = maxQtyFor(prod, item.color);
+        const inBag = cart.filter(i => String(i.id) === String(item.id) && (i.color || null) === (item.color || null))
+                          .reduce((n, i) => n + i.qty, 0);
+        if (inBag >= max){ notifyMax(max); return; }
+      }
       item.qty++; renderCart();
       const v = document.querySelector(`.tpr-cart-item[data-id="${id}"] .val`);
       if (v){ v.classList.add('bump'); setTimeout(()=> v.classList.remove('bump'), 300); }
@@ -604,6 +649,13 @@
   /* public API so pages can add to bag / manage the wishlist */
   window.TPR = {
     isOutOfStock,
+    maxQtyFor,
+    notifyMax,
+    /* units of this product+color already in the bag (all sizes) */
+    qtyInCart(id, colorName){
+      return cart.filter(i => String(i.id) === String(id) && (i.color || null) === (colorName || null))
+                 .reduce((n, i) => n + i.qty, 0);
+    },
     /* colorName is required when the product has color options — the UI
        (product.html) forces a color pick before this can be called. Two
        different colors of the same product are kept as separate cart
@@ -612,8 +664,10 @@
       // safety net — the UI should already stop a sold-out item / an
       // unpicked color from reaching this point, this just makes sure
       // nothing can add one to the bag even if it somehow does
-      if (isOutOfStock(product, colorName)) return;
-      if (Array.isArray(product.colors) && product.colors.length && !colorName) return;
+      if (isOutOfStock(product, colorName)) return false;
+      if (Array.isArray(product.colors) && product.colors.length && !colorName) return false;
+      const maxQ = maxQtyFor(product, colorName);
+      if (window.TPR.qtyInCart(product.id, colorName) >= maxQ){ notifyMax(maxQ); return false; }
       if (Array.isArray(product.sizeOptions) && product.sizeOptions.length && !sizeName) return;
 
       // color AND size together identify a cart line, so a Large Beige and
@@ -684,6 +738,7 @@
       const flight = flyToBag(line && line.img);
       if (flight) { clearTimeout(flyOpenTimer); flyOpenTimer = setTimeout(()=> open(cartEl), flight); }
       else open(cartEl);
+      return true;
     },
     openCart(){ renderCart(); open(cartEl); },
     openSearch(){ open(searchEl); setTimeout(()=> $('tprSearchInput').focus(), 350); },

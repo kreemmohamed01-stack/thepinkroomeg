@@ -1336,13 +1336,24 @@ function wireActions(p, pdpState){
   // swap can show/hide it, but the buttons themselves are always present
   const qtyPlusEl = document.getElementById('qtyPlus');
   const qtyMinusEl = document.getElementById('qtyMinus');
-  if (qtyPlusEl) qtyPlusEl.addEventListener('click', ()=>{ qty++; val.textContent = qty; bump(); });
+  // can't pick more than what's left in stock (minus what's already in the bag)
+  const qtyCap = ()=>{
+    if (!window.TPR || !window.TPR.maxQtyFor) return Infinity;
+    const max = window.TPR.maxQtyFor(p, pdpState.color);
+    return { max, left: Math.max(0, max - window.TPR.qtyInCart(p.id, pdpState.color)) };
+  };
+  if (qtyPlusEl) qtyPlusEl.addEventListener('click', ()=>{
+    const c = qtyCap();
+    if (c !== Infinity && qty >= c.left){ window.TPR.notifyMax(c.max); return; }
+    qty++; val.textContent = qty; bump();
+  });
   if (qtyMinusEl) qtyMinusEl.addEventListener('click', ()=>{ qty = Math.max(1, qty-1); val.textContent = qty; bump(); });
 
   const bag = document.getElementById('btnBag');
   bag.addEventListener('click', ()=>{
     if (bag.disabled) return;
-    if (window.TPR) for (let i=0;i<qty;i++) window.TPR.addToCart(p, pdpState.color, pdpState.size);
+    if (window.TPR) for (let i=0;i<qty;i++){ if (window.TPR.addToCart(p, pdpState.color, pdpState.size) === false) break; }
+    qty = 1; val.textContent = qty;
     bag.classList.add('added');
     bag.querySelector('span').textContent = t('pdpAddedToBag');
     setTimeout(()=>{ bag.classList.remove('added'); bag.querySelector('span').textContent = t('pdpAddToBag'); }, 1600);
