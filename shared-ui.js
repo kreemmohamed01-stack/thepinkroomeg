@@ -71,9 +71,17 @@ window.tprFromLabel = function(){ return document.documentElement.lang === 'ar' 
     if (p.trackInventory) return Math.max(0, Number(p.stockQuantity) || 0);
     return Infinity;
   }
+  /* Live product list for stock checks. Uses the page's catalogue when it
+     has one (catalog.js), otherwise fetches it — every page, incl. shop and
+     checkout, gets real stock limits. */
+  let liveProducts = [];
+  const liveProductsReady = (typeof PRODUCTS_READY !== 'undefined'
+      ? PRODUCTS_READY
+      : fetch('/api/products').then(r => r.ok ? r.json() : null).then(d => (d && d.products) || []))
+    .then(list => { liveProducts = Array.isArray(list) ? list.slice() : []; return liveProducts; })
+    .catch(() => liveProducts);
   function productById(id){
-    const list = window.PRODUCTS || [];
-    return list.find(x => String(x.id) === String(id)) || null;
+    return liveProducts.find(x => String(x.id) === String(id)) || null;
   }
   /* small toast: "only N available" when the customer hits the stock cap */
   let maxToastTimer;
@@ -564,7 +572,7 @@ window.tprFromLabel = function(){ return document.documentElement.lang === 'ar' 
     let subtotal = 0;
     list.innerHTML = cart.map((item, i) => {
       subtotal += item.price * item.qty;
-      return `<div class="tpr-cart-item" data-id="${item.id}" style="animation-delay:${i*0.06}s">
+      return `<div class="tpr-cart-item" data-id="${item.id}" data-i="${i}" style="animation-delay:${i*0.06}s">
         <a class="tpr-cart-img" href="${cartItemHref(item)}"><img src="${tprThumb(item.img, 200)}" alt="${item.name}"></a>
         <div class="tpr-cart-info">
           <h4 class="tpr-cart-name">${item.name}</h4>
@@ -614,26 +622,29 @@ window.tprFromLabel = function(){ return document.documentElement.lang === 'ar' 
     saveCart(cart);
   }
 
-  $('tprCartItems').addEventListener('click', e => {
+  $('tprCartItems').addEventListener('click', async e => {
     const row = e.target.closest('.tpr-cart-item'); if(!row) return;
     const id = row.dataset.id;
-    const item = cart.find(i => String(i.id) === String(id)); if(!item) return;
+    const idx = Number(row.dataset.i);
+    const item = cart[idx] && String(cart[idx].id) === String(id) ? cart[idx] : cart.find(i => String(i.id) === String(id));
+    if(!item) return;
 
     if (e.target.closest('.plus')){
+      // never add without knowing the real stock
+      await liveProductsReady;
       const prod = productById(item.id);
-      if (prod){
-        const max = maxQtyFor(prod, item.color);
-        const inBag = cart.filter(i => String(i.id) === String(item.id) && (i.color || null) === (item.color || null))
-                          .reduce((n, i) => n + i.qty, 0);
-        if (inBag >= max){ notifyMax(max); return; }
-      }
+      if (!prod){ notifyMax(item.qty); return; }
+      const max = maxQtyFor(prod, item.color);
+      const inBag = cart.filter(i => String(i.id) === String(item.id) && (i.color || null) === (item.color || null))
+                        .reduce((n, i) => n + i.qty, 0);
+      if (inBag >= max){ notifyMax(max); return; }
       item.qty++; renderCart();
       const v = document.querySelector(`.tpr-cart-item[data-id="${id}"] .val`);
       if (v){ v.classList.add('bump'); setTimeout(()=> v.classList.remove('bump'), 300); }
     } else if (e.target.closest('.minus')){
       item.qty = Math.max(1, item.qty - 1); renderCart();
     } else if (e.target.closest('.tpr-cart-remove')){
-      cart = cart.filter(i => String(i.id) !== String(id)); renderCart();
+      cart = cart.filter(i => i !== item); renderCart();
     }
   });
 
@@ -779,7 +790,7 @@ window.tprFromLabel = function(){ return document.documentElement.lang === 'ar' 
      catalogue is in, drop anything that has since sold out and trim
      quantities down to what is left, telling the visitor what changed. */
   function reconcileCart(){
-    if (!catalogue.length || !cart.length) return;
+    if (!liveProducts.length || !cart.length) return;
     const removed = [];
     let changed = false;
     const used = {};
@@ -806,8 +817,8 @@ window.tprFromLabel = function(){ return document.documentElement.lang === 'ar' 
     if (el) el.textContent = msg;
   }
 
+  liveProductsReady.then(reconcileCart);
   if (typeof PRODUCTS_READY !== 'undefined') {
-    PRODUCTS_READY.then(reconcileCart);
     PRODUCTS_READY.then(()=>{
       const editPicks = [catalogue[0], catalogue[10], catalogue[18]].filter(Boolean);
       $('tprEditGrid').innerHTML = editPicks.map(p => `
