@@ -11,7 +11,7 @@
    DELETE /api/admin/orders?id=PR-XXXXXX  — permanently remove an order (test/mistaken orders)
    ============================================================ */
 
-const { sql } = require('../_lib/db');
+const { sql, dbErrorMessage } = require('../_lib/db');
 const { requireAuth } = require('../_lib/auth');
 const { listForAdmin: listAbandonedCarts, runReminders, deleteCart } = require('../_lib/abandoned');
 
@@ -250,6 +250,6 @@ module.exports = async (req, res) => {
     return res.status(405).json({ ok: false, error: 'Method not allowed.' });
   } catch (e) {
     console.error('[admin/orders] error:', e);
-    return res.status(500).json({ ok: false, error: 'Something went wrong.' });
+    return res.status(500).json({ ok: false, error: dbErrorMessage(e, 'Something went wrong.') });
   }
 };

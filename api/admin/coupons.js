@@ -26,7 +26,7 @@
      can still be given more products from its own drawer on this page,
      which allows the usual multi-select).
    ============================================================ */
-const { sql } = require('../_lib/db');
+const { sql, dbErrorMessage } = require('../_lib/db');
 const { requireAuth } = require('../_lib/auth');
 const { rowToPromotion } = require('../_lib/promotions');
 
@@ -95,7 +95,7 @@ async function createCoupon(req, res) {
   } catch (e) {
     if (e.message && /duplicate key/i.test(e.message)) return res.status(409).json({ ok: false, error: `Coupon "${v.code}" already exists.` });
     console.error('[admin/coupons] insert failed:', e);
-    return res.status(500).json({ ok: false, error: 'Could not create the coupon.' });
+    return res.status(500).json({ ok: false, error: dbErrorMessage(e, 'Could not create the coupon.') });
   }
   const rows = await sql`SELECT * FROM coupons WHERE code = ${v.code}`;
   return res.status(200).json({ ok: true, coupon: rowToCoupon(rows[0]) });
@@ -121,7 +121,7 @@ async function updateCoupon(req, res) {
   } catch (e) {
     if (e.message && /duplicate key/i.test(e.message)) return res.status(409).json({ ok: false, error: `Coupon "${v.code}" already exists.` });
     console.error('[admin/coupons] update failed:', e);
-    return res.status(500).json({ ok: false, error: 'Could not save the coupon.' });
+    return res.status(500).json({ ok: false, error: dbErrorMessage(e, 'Could not save the coupon.') });
   }
   const rows = await sql`SELECT * FROM coupons WHERE code = ${v.code}`;
   if (!rows.length) return res.status(404).json({ ok: false, error: 'Coupon not found.' });
@@ -267,6 +267,6 @@ module.exports = async (req, res) => {
     return res.status(405).json({ ok: false, error: 'Method not allowed.' });
   } catch (e) {
     console.error('[admin/coupons] error:', e);
-    return res.status(500).json({ ok: false, error: 'Something went wrong.' });
+    return res.status(500).json({ ok: false, error: dbErrorMessage(e, 'Something went wrong.') });
   }
 };

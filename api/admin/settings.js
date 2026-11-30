@@ -5,7 +5,7 @@
    feature (shipping now; general/SEO/social/notification templates in
    later phases) instead of a new table + file per feature.
    ============================================================ */
-const { sql } = require('../_lib/db');
+const { sql, dbErrorMessage } = require('../_lib/db');
 const { requireAuth } = require('../_lib/auth');
 
 async function listSettings(req, res) {
@@ -46,6 +46,6 @@ module.exports = async (req, res) => {
     return res.status(405).json({ ok: false, error: 'Method not allowed.' });
   } catch (e) {
     console.error('[admin/settings] error:', e);
-    return res.status(500).json({ ok: false, error: 'Something went wrong.' });
+    return res.status(500).json({ ok: false, error: dbErrorMessage(e, 'Something went wrong.') });
   }
 };

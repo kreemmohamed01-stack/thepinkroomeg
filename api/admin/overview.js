@@ -1,7 +1,7 @@
 /* GET /api/admin/overview — everything the dashboard's Home/Overview page
    needs, in one request. Reuses the same orders/products tables as the
    Orders, Products and Analytics endpoints — no new tables here. */
-const { sql } = require('../_lib/db');
+const { sql, dbErrorMessage } = require('../_lib/db');
 const { requireAuth } = require('../_lib/auth');
 
 module.exports = async (req, res) => {
@@ -86,6 +86,6 @@ module.exports = async (req, res) => {
     });
   } catch (e) {
     console.error('[admin/overview] error:', e);
-    return res.status(500).json({ ok: false, error: 'Could not load overview.' });
+    return res.status(500).json({ ok: false, error: dbErrorMessage(e, 'Could not load overview.') });
   }
 };

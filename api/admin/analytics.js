@@ -8,7 +8,7 @@
    — date-scoped business metrics: revenue/orders/AOV, a rough
    conversion rate, new-vs-returning customers, best/worst sellers,
    order/payment status breakdowns. See "Advanced Analytics". */
-const { sql } = require('../_lib/db');
+const { sql, dbErrorMessage } = require('../_lib/db');
 const { requireAuth } = require('../_lib/auth');
 
 async function liveCount(req, res) {
@@ -178,11 +178,11 @@ module.exports = async (req, res) => {
 
   if (req.query.action === 'live') {
     try { return await liveCount(req, res); }
-    catch (e) { console.error('[admin/analytics] live error:', e); return res.status(500).json({ ok: false, error: 'Could not load live visitor count.' }); }
+    catch (e) { console.error('[admin/analytics] live error:', e); return res.status(500).json({ ok: false, error: dbErrorMessage(e, 'Could not load live visitor count.') }); }
   }
   if (req.query.action === 'range') {
     try { return await rangeAnalytics(req, res); }
-    catch (e) { console.error('[admin/analytics] range error:', e); return res.status(500).json({ ok: false, error: 'Could not load analytics for that range.' }); }
+    catch (e) { console.error('[admin/analytics] range error:', e); return res.status(500).json({ ok: false, error: dbErrorMessage(e, 'Could not load analytics for that range.') }); }
   }
 
   try {
@@ -262,6 +262,6 @@ module.exports = async (req, res) => {
     });
   } catch (e) {
     console.error('[admin/analytics] error:', e);
-    return res.status(500).json({ ok: false, error: 'Could not load analytics.' });
+    return res.status(500).json({ ok: false, error: dbErrorMessage(e, 'Could not load analytics.') });
   }
 };

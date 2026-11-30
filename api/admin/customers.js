@@ -12,7 +12,7 @@
    GET /api/admin/customers?action=newsletter — "Stay Inspired" subscriber
                                                list + count
    ============================================================ */
-const { sql } = require('../_lib/db');
+const { sql, dbErrorMessage } = require('../_lib/db');
 const { requireAuth } = require('../_lib/auth');
 
 const PAGE_SIZE = 20;
@@ -150,6 +150,6 @@ module.exports = async (req, res) => {
     return req.query.email ? await getCustomer(req, res) : await listCustomers(req, res);
   } catch (e) {
     console.error('[admin/customers] error:', e);
-    return res.status(500).json({ ok: false, error: 'Something went wrong.' });
+    return res.status(500).json({ ok: false, error: dbErrorMessage(e, 'Something went wrong.') });
   }
 };

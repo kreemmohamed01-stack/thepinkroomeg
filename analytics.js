@@ -75,19 +75,40 @@
      its last beat) while costing well under half as much. */
   const HEARTBEAT_MS = 60000;
 
-  let heartbeatTimer;
+  /* Idle cutoff. Every beat wakes the database, and the database's monthly
+     compute allowance is what runs out (it took the whole dashboard down on
+     30 Nov). A phone left on a product page would otherwise keep the
+     database awake for hours. After IDLE_MS with no touch/scroll/key/click
+     the beats stop; the next interaction sends one and restarts them. */
+  const IDLE_MS = 5 * 60 * 1000;
+  let lastInteraction = Date.now();
+
+  let heartbeatTimer = null;
+  function beat(){
+    if (Date.now() - lastInteraction > IDLE_MS) { stopHeartbeat(); return; }
+    send('heartbeat');
+  }
   function startHeartbeat(){
     stopHeartbeat();
-    heartbeatTimer = setInterval(()=> send('heartbeat'), HEARTBEAT_MS);
+    heartbeatTimer = setInterval(beat, HEARTBEAT_MS);
   }
-  function stopHeartbeat(){ if (heartbeatTimer) clearInterval(heartbeatTimer); }
+  function stopHeartbeat(){ if (heartbeatTimer) clearInterval(heartbeatTimer); heartbeatTimer = null; }
   startHeartbeat();
+
+  function onInteract(){
+    const wasIdle = !heartbeatTimer && !document.hidden;
+    lastInteraction = Date.now();
+    if (wasIdle) { send('heartbeat'); startHeartbeat(); }
+  }
+  ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function(ev){
+    addEventListener(ev, onInteract, { passive: true, capture: true });
+  });
 
   // pause heartbeats on a hidden/backgrounded tab so "active now" doesn't
   // count tabs nobody is actually looking at
   document.addEventListener('visibilitychange', ()=>{
     if (document.hidden) stopHeartbeat();
-    else { send('heartbeat'); startHeartbeat(); }
+    else { lastInteraction = Date.now(); send('heartbeat'); startHeartbeat(); }
   });
 
   window.TPRAnalytics = { trackEvent: send, sessionId };

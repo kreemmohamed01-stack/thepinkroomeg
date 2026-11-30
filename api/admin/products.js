@@ -27,7 +27,7 @@
    modules get added.
    ============================================================ */
 
-const { sql } = require('../_lib/db');
+const { sql, dbErrorMessage } = require('../_lib/db');
 const { requireAuth } = require('../_lib/auth');
 const { rowToProduct, validateProduct } = require('../_lib/products');
 const { notifySubscribersNewProduct } = require('../_lib/notify');
@@ -226,7 +226,7 @@ async function createProduct(req, res) {
   } catch (e) {
     if (e.message && /duplicate key/i.test(e.message)) return res.status(409).json({ ok: false, error: 'A product with that id or slug already exists.' });
     console.error('[admin/products] insert failed:', e);
-    return res.status(500).json({ ok: false, error: 'Could not create the product.' });
+    return res.status(500).json({ ok: false, error: dbErrorMessage(e, 'Could not create the product.') });
   }
 
   const rows = await sql`SELECT * FROM products WHERE id = ${id}`;
@@ -270,7 +270,7 @@ async function updateProduct(req, res) {
   } catch (e) {
     if (e.message && /duplicate key/i.test(e.message)) return res.status(409).json({ ok: false, error: 'Another product already uses that slug.' });
     console.error('[admin/products] update failed:', e);
-    return res.status(500).json({ ok: false, error: 'Could not save the product.' });
+    return res.status(500).json({ ok: false, error: dbErrorMessage(e, 'Could not save the product.') });
   }
 
   const rows = await sql`SELECT * FROM products WHERE id = ${id}`;
@@ -347,6 +347,6 @@ module.exports = async (req, res) => {
     return res.status(405).json({ ok: false, error: 'Method not allowed.' });
   } catch (e) {
     console.error('[admin/products] error:', e);
-    return res.status(500).json({ ok: false, error: 'Something went wrong.' });
+    return res.status(500).json({ ok: false, error: dbErrorMessage(e, 'Something went wrong.') });
   }
 };
