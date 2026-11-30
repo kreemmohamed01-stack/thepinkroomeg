@@ -228,11 +228,12 @@ module.exports = async (req, res) => {
       getActivePromotions()
     ]);
     const products = applyPromotions(rows.map(rowToProduct), activePromotions);
-    // fresh for 15s, then visitors keep getting the cached copy instantly
+    // fresh for 60s, then visitors keep getting the cached copy instantly
     // while the edge refetches in the background — so nobody waits on the
-    // database, and a dashboard hide/edit reaches the site within seconds
-    // of the next visit
-    res.setHeader('Cache-Control', 's-maxage=15, stale-while-revalidate=86400');
+    // database, and a dashboard hide/edit reaches the site within about a
+    // minute. (Was 15s; each refetch wakes the database, whose monthly
+    // compute allowance ran out on 30 Nov.)
+    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=86400');
     return res.status(200).json({ ok: true, products });
   } catch (e) {
     console.error('[products] error:', e);

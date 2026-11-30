@@ -215,10 +215,30 @@ async function refreshLiveCount(){
     if (d.ok && el) el.textContent = d.active;
   } catch(e){}
 }
+/* Every poll wakes the database, and the database's monthly compute
+   allowance is what ran out on 30 Nov. So: every 30s (not 10s), only while
+   this tab is on screen, and only for 10 min after the last touch/click —
+   a dashboard left open on a phone no longer keeps the database awake. */
+let liveLastInteraction = Date.now();
+const LIVE_IDLE_MS = 10 * 60 * 1000;
+function liveTick(){
+  if (document.hidden || Date.now() - liveLastInteraction > LIVE_IDLE_MS) { stopLivePolling(); return; }
+  refreshLiveCount();
+}
 function startLivePolling(){
   if (liveTimer) return;
-  liveTimer = setInterval(refreshLiveCount, 10000);
+  liveTimer = setInterval(liveTick, 30000);
 }
+function stopLivePolling(){ if (liveTimer) clearInterval(liveTimer); liveTimer = null; }
+['pointerdown','keydown','scroll','touchstart'].forEach(ev => addEventListener(ev, ()=>{
+  const wasStopped = !liveTimer && !document.hidden;
+  liveLastInteraction = Date.now();
+  if (wasStopped) { refreshLiveCount(); startLivePolling(); }
+}, { passive: true, capture: true }));
+document.addEventListener('visibilitychange', ()=>{
+  if (document.hidden) stopLivePolling();
+  else { liveLastInteraction = Date.now(); refreshLiveCount(); startLivePolling(); }
+});
 
 /* ---------- business metrics (date-range scoped) ---------- */
 function statusRow(label, count, total, cls){
