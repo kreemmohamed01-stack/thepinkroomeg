@@ -55,7 +55,9 @@ module.exports = async (req, res) => {
   // heartbeat every ~25s, so this checks for due reminders at most once
   // every few minutes (throttled in the DB) without any external cron.
   // The beacon is fire-and-forget, so the visitor never waits on it.
-  try {
+  // only on page views — product/category/cart events and heartbeats come
+  // in bursts from the same visitor and don't need their own check
+  if (type === 'pageview') try {
     const proto = req.headers['x-forwarded-proto'] || 'https';
     const base = process.env.SITE_URL ? process.env.SITE_URL.replace(/[/]+$/, '') : `${proto}://${req.headers['x-forwarded-host'] || req.headers.host}`;
     await runRemindersIfDue(base);

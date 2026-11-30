@@ -5,7 +5,9 @@
 name: Abandoned cart reminders
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    # hourly: each tick wakes the database for ~5 min, so every 10 min kept it
+    # awake around the clock at night. Daytime visits run reminders anyway.
+    - cron: "17 * * * *"
   workflow_dispatch:
 jobs:
   tick:
