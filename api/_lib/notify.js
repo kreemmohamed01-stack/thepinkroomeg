@@ -251,10 +251,33 @@ async function sendEmails(order, tpl, storeSettings) {
    authorize your own number, it replies with an API key, and from then on
    a plain GET request to this endpoint delivers a text message to that same
    number. No Meta developer account / business verification needed. */
+/* Green API (green-api.com) — preferred when configured. A WhatsApp account
+   is linked to an "instance" by scanning a QR code, then this POST sends a
+   message from that account to SHOP_WHATSAPP_TO. Falls back to CallMeBot
+   when the GREENAPI_* vars are not set.
+   GREENAPI_ID_INSTANCE, GREENAPI_API_TOKEN, optional GREENAPI_API_URL
+   (the "apiUrl" shown on the instance page; defaults to api.green-api.com). */
+async function sendGreenApi(to, text) {
+  const id = process.env.GREENAPI_ID_INSTANCE;
+  const token = process.env.GREENAPI_API_TOKEN;
+  const base = (process.env.GREENAPI_API_URL || 'https://api.green-api.com').replace(/\/+$/, '');
+  const resp = await fetch(`${base}/waInstance${id}/sendMessage/${token}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chatId: `${String(to).replace(/[^0-9]/g, '')}@c.us`, message: text })
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok || !data.idMessage) throw new Error(data.message || `Green API responded ${resp.status}`);
+  return { status: 'sent', id: data.idMessage };
+}
+
 async function sendWhatsapp(order, tpl) {
-  const apiKey = process.env.CALLMEBOT_APIKEY;
   const to = process.env.SHOP_WHATSAPP_TO;
-  if (!apiKey || !to) throw new Error('CALLMEBOT_APIKEY / SHOP_WHATSAPP_TO not configured.');
+  if (to && process.env.GREENAPI_ID_INSTANCE && process.env.GREENAPI_API_TOKEN) {
+    return sendGreenApi(to, whatsappText(order, tpl));
+  }
+  const apiKey = process.env.CALLMEBOT_APIKEY;
+  if (!apiKey || !to) throw new Error('GREENAPI_* (or CALLMEBOT_APIKEY) / SHOP_WHATSAPP_TO not configured.');
 
   const url = 'https://api.callmebot.com/whatsapp.php?' + new URLSearchParams({
     phone: to,
