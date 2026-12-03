@@ -27,6 +27,7 @@ const { getActivePromotions, effectivePrice } = require('./_lib/promotions');
 const { sendPurchaseCAPI } = require('./_lib/capi');
 const { uploadToCloudinary } = require('./_lib/cloudinary');
 const abandoned = require('./_lib/abandoned');
+const { pushNewOrder } = require('./_lib/push');
 
 // same shape/values as the seed row in db/schema.sql — used only if the
 // settings table row is ever missing, so checkout never hard-fails.
@@ -487,7 +488,9 @@ async function createOrder(req, res) {
   const capi = await sendPurchaseCAPI(order, req).catch(e => ({ ok: false, error: e.message }));
   if (!capi.ok && !capi.skipped) console.error('[orders] Meta CAPI Purchase failed:', capi.error);
 
-  const notify = await notifyOrder(order);
+  // email/WhatsApp and the dashboard push alert go out together; neither throws
+  const [notify, push] = await Promise.all([notifyOrder(order), pushNewOrder(order)]);
+  if (!push.ok && !push.skipped) console.error('[orders] dashboard push alert failed:', push.error || push);
   return res.status(200).json({ ok: true, order: { ...order, _notify: notify } });
 }
 

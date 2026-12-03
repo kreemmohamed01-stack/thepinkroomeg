@@ -315,7 +315,14 @@ function renderDrawer(o){
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
 
 /* ---------- go ---------- */
-DashUI.requireAuth(()=> load());
+DashUI.requireAuth(()=> {
+  load();
+  // opened from a "new order" notification → show that order straight away
+  const openId = new URLSearchParams(location.search).get('id');
+  if (openId) openDrawer(openId);
+});
+// a new order rang the alarm while this page is open → refresh the list
+window.addEventListener('dash:new-order', ()=> { state.page = 1; load(); });
 </script>
 </body>
 </html>

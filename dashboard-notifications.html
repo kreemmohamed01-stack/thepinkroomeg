@@ -32,6 +32,22 @@
           <div><h1>Notifications</h1><p>Wording for order emails and the shop's WhatsApp alert — no code changes needed to reword these.</p></div>
         </div>
 
+        <div class="nt-card" id="alertsCard">
+          <h3>🔔 New-Order Alarm (this device)</h3>
+          <p class="sub">A loud alarm and a phone/computer notification the moment an order comes in — even when the dashboard is closed. Turn it on once on every phone or computer that should ring.</p>
+          <p id="alertsState" style="font-size:12.5px;margin-bottom:14px"></p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="db-save" id="btnAlertsOn" style="width:auto;height:40px;padding:0 22px">TURN ON ALERTS</button>
+            <button class="db-save outline" id="btnAlertsTest" style="width:auto;height:40px;padding:0 18px">SEND TEST ALERT</button>
+            <button class="db-save outline" id="btnAlertsSound" style="width:auto;height:40px;padding:0 18px">PLAY SOUND</button>
+            <button class="db-save outline" id="btnAlertsOff" style="width:auto;height:40px;padding:0 18px">TURN OFF HERE</button>
+          </div>
+          <p class="nt-vars" style="margin-top:12px">
+            <b>iPhone:</b> open the dashboard in Safari → Share → <b>Add to Home Screen</b>, open it from the new icon, then turn alerts on (Apple only allows notifications that way).<br>
+            <b>Android / computer:</b> press Turn On and allow notifications. Keep the phone's ringer/notification volume up — the lock-screen alert uses the phone's notification sound; the loud alarm plays whenever the dashboard is open.
+          </p>
+        </div>
+
         <div class="nt-card">
           <h3>Shop Order Email</h3>
           <p class="sub">Sent to the shop's own inbox every time an order comes in.</p>
@@ -154,6 +170,32 @@ $('btnSave').addEventListener('click', async ()=>{
 
 /* ---------- go ---------- */
 DashUI.requireAuth(()=> load());
+
+/* ---------- new-order alarm controls (logic lives in dashboard-ui.js) ---------- */
+(function(){
+  const A = DashUI.alerts;
+  const el = id => document.getElementById(id);
+  function paint(st){
+    el('alertsState').innerHTML = !st.supported
+      ? '<span style="color:#b3261e">● This browser can\'t receive notifications</span> — on iPhone add the dashboard to the Home Screen first. While this page is open the alarm still rings (checked every minute).'
+      : st.on ? '<span style="color:#3aa55d">● ON for this device</span> — new orders will ring here.'
+      : st.permission === 'denied' ? '<span style="color:#b3261e">● Notifications are blocked</span> for this site — allow them in the browser\'s site settings, then press Turn On.'
+      : '<span style="color:#b3261e">● OFF for this device</span>';
+    el('btnAlertsOn').style.display = st.on ? 'none' : '';
+    el('btnAlertsTest').style.display = st.on ? '' : 'none';
+    el('btnAlertsOff').style.display = st.on ? '' : 'none';
+  }
+  window.addEventListener('dash:alerts-status', e => paint(e.detail));
+  async function run(btn, fn){
+    btn.disabled = true;
+    try { await fn(); } catch(e){ DashUI.toast(e.message, 'bad'); }
+    finally { btn.disabled = false; A.refreshButton(); }
+  }
+  el('btnAlertsOn').addEventListener('click', e => run(e.currentTarget, async () => { if (await A.enable()) DashUI.toast('Order alerts are on for this device. 🔔', 'ok'); }));
+  el('btnAlertsTest').addEventListener('click', e => run(e.currentTarget, async () => { const d = await A.test(); DashUI.toast(`Test sent to ${d.sent} device${d.sent === 1 ? '' : 's'}.`, 'ok'); }));
+  el('btnAlertsOff').addEventListener('click', e => run(e.currentTarget, async () => { await A.disable(); DashUI.toast('Alerts turned off for this device.', 'ok'); }));
+  el('btnAlertsSound').addEventListener('click', () => A.ring());
+})();
 </script>
 </body>
 </html>

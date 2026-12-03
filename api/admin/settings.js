@@ -7,16 +7,56 @@
    ============================================================ */
 const { sql, dbErrorMessage } = require('../_lib/db');
 const { requireAuth } = require('../_lib/auth');
+const push = require('../_lib/push');
+
+/* Dashboard new-order alerts (see api/_lib/push.js):
+   GET  ?action=push-key          — VAPID public key + how many devices are on
+   POST ?action=push-subscribe    — { subscription, label } save this device
+   POST ?action=push-unsubscribe  — { endpoint } remove this device
+   POST ?action=push-test         — send a test alert to every device */
+async function handlePush(req, res, action) {
+  let body = req.body;
+  if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
+  body = body || {};
+  if (action === 'push-key' && req.method === 'GET') {
+    return res.status(200).json({ ok: true, publicKey: await push.getPublicKey(), devices: await push.countSubscriptions() });
+  }
+  if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed.' });
+  if (action === 'push-subscribe') {
+    try {
+      const devices = await push.addSubscription(body.subscription, body.label);
+      return res.status(200).json({ ok: true, devices });
+    } catch (e) {
+      if (/Invalid push subscription/.test(e.message)) return res.status(400).json({ ok: false, error: e.message });
+      throw e;
+    }
+  }
+  if (action === 'push-unsubscribe') {
+    return res.status(200).json({ ok: true, devices: await push.removeSubscription(String(body.endpoint || '')) });
+  }
+  if (action === 'push-test') {
+    const r = await push.sendToAll({
+      type: 'new-order', test: true, orderId: 'TEST',
+      title: '🛍️ طلب جديد! (Test alert)',
+      body: 'This is how a new order will look and sound.',
+      url: '/dashboard-orders'
+    });
+    return res.status(200).json({ ok: true, ...r });
+  }
+  return res.status(400).json({ ok: false, error: 'Unknown action.' });
+}
 
 async function listSettings(req, res) {
   if (req.query.key) {
+    if (String(req.query.key).startsWith('push_')) return res.status(404).json({ ok: false, error: 'Setting not found.' });
     const rows = await sql`SELECT key, value, updated_at FROM settings WHERE key = ${req.query.key}`;
     if (!rows.length) return res.status(404).json({ ok: false, error: 'Setting not found.' });
     return res.status(200).json({ ok: true, key: rows[0].key, value: rows[0].value, updatedAt: new Date(rows[0].updated_at).getTime() });
   }
   const rows = await sql`SELECT key, value, updated_at FROM settings ORDER BY key ASC`;
   const settings = {};
-  rows.forEach(r => { settings[r.key] = r.value; });
+  // push keys/devices are internal (the VAPID private key never leaves the server)
+  rows.forEach(r => { if (!r.key.startsWith('push_')) settings[r.key] = r.value; });
   return res.status(200).json({ ok: true, settings });
 }
 
@@ -25,6 +65,7 @@ async function saveSetting(req, res) {
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { return res.status(400).json({ ok: false, error: 'Invalid JSON body.' }); } }
   const { key, value } = body || {};
   if (!key || !String(key).trim()) return res.status(400).json({ ok: false, error: 'Missing setting key.' });
+  if (String(key).startsWith('push_')) return res.status(400).json({ ok: false, error: 'Reserved setting key.' });
   if (value === undefined) return res.status(400).json({ ok: false, error: 'Missing setting value.' });
 
   await sql`
@@ -40,6 +81,8 @@ module.exports = async (req, res) => {
   if (!sql) return res.status(500).json({ ok: false, error: 'Database is not configured.' });
 
   try {
+    const action = String(req.query.action || '');
+    if (action.startsWith('push-')) return await handlePush(req, res, action);
     if (req.method === 'GET') return await listSettings(req, res);
     if (req.method === 'POST' || req.method === 'PUT') return await saveSetting(req, res);
     res.setHeader('Allow', 'GET, POST, PUT');

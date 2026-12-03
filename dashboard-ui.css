@@ -463,3 +463,38 @@ tbody td{padding:14px 16px;font-size:13px;vertical-align:middle;}
   .db-drawer{width:100%;max-width:100%;}
   .db-toast-wrap{left:16px;right:16px;bottom:16px;}
 }
+
+/* ---------- new-order alerts (dashboard-ui.js → ALERTS) ---------- */
+.db-alerts-btn{
+  width:100%;display:flex;align-items:center;gap:8px;justify-content:center;
+  margin-bottom:12px;padding:9px 10px;border-radius:4px;cursor:pointer;
+  background:var(--gold);color:var(--ink);border:1px solid var(--gold);
+  font:600 10px/1.2 'Poppins',sans-serif;letter-spacing:.08em;
+}
+.db-alerts-btn .dot{width:7px;height:7px;border-radius:50%;background:#b3261e;flex:none;animation:dbAlertPulse 1.4s infinite;}
+.db-alerts-btn.on{background:transparent;color:var(--gold);}
+.db-alerts-btn.on .dot{background:#3aa55d;animation:none;}
+.db-alerts-btn:disabled{opacity:.6;cursor:default;}
+@keyframes dbAlertPulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+.db-order-alert{
+  position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
+  padding:16px;background:rgba(28,26,23,.72);animation:dbOaFlash 1s infinite;
+}
+@keyframes dbOaFlash{0%,100%{background:rgba(28,26,23,.72)}50%{background:rgba(201,169,124,.55)}}
+.db-order-alert-card{
+  width:100%;max-width:380px;background:#fff;border-radius:8px;padding:28px 24px;text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,.35);
+}
+.db-order-alert-bell{font-size:46px;line-height:1;animation:dbOaShake .6s infinite;display:inline-block;}
+@keyframes dbOaShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
+.db-order-alert-card h2{font-family:'Playfair Display',serif;font-weight:500;font-size:30px;margin:12px 0 6px;color:var(--ink);}
+.db-order-alert-card h2 span{display:block;font:500 12px 'Poppins',sans-serif;letter-spacing:.1em;color:var(--gold);margin-top:4px;}
+.db-order-alert-card p{font-size:14px;color:var(--ink-soft);margin-bottom:20px;}
+.db-order-alert-actions{display:flex;gap:10px;flex-wrap:wrap;}
+.db-oa-btn{
+  flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;height:44px;border-radius:4px;
+  font:600 11px 'Poppins',sans-serif;letter-spacing:.08em;text-decoration:none;cursor:pointer;
+  background:var(--ink);color:#fff;border:1px solid var(--ink);
+}
+.db-oa-btn.ghost{background:#fff;color:var(--ink);}

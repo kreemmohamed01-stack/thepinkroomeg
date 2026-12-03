@@ -4,6 +4,7 @@
                                             (?status=, ?payment=, ?method=)
    GET  /api/admin/orders?id=PR-XXXXXX    — full detail of one order
    GET  /api/admin/orders?action=payments — payment-focused summary (see "Payments")
+   GET  /api/admin/orders?action=latest   — newest order only (new-order alarm fallback)
    POST /api/admin/orders?action=abandoned-run — send any reminders that are due right now
    GET  /api/admin/orders?action=abandoned — abandoned carts list + recovery stats
                                             (?status=, ?q=, ?page=) — see api/_lib/abandoned.js
@@ -232,6 +233,12 @@ module.exports = async (req, res) => {
   if (!sql) return res.status(500).json({ ok: false, error: 'Database is not configured.' });
 
   try {
+    // newest order only — the dashboard's once-a-minute fallback check for the
+    // new-order alarm when push notifications aren't available on a device
+    if (req.method === 'GET' && req.query.action === 'latest') {
+      const rows = await sql`SELECT id, created_at, customer, pricing, payment_status, order_status FROM orders ORDER BY created_at DESC LIMIT 1`;
+      return res.status(200).json({ ok: true, latest: rows.length ? rowToSummary(rows[0]) : null });
+    }
     if (req.method === 'GET' && req.query.action === 'payments') return await paymentsSummary(req, res);
     if (req.method === 'GET' && req.query.action === 'abandoned') return res.status(200).json({ ok: true, ...(await listAbandonedCarts(req.query)) });
     if (req.method === 'DELETE' && req.query.action === 'abandoned') {
