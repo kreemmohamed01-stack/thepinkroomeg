@@ -81,7 +81,7 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap"></noscript>
-<link rel="stylesheet" href="shared-ui.css?v=ram5">
+<link rel="stylesheet" href="shared-ui.css?v=ram6">
 <style>
   :root{
     --cream:#f5f0e8;
@@ -165,15 +165,16 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
   .cat-head.is-xmas .crumb, .cat-head.is-xmas .crumb a, .cat-head.is-xmas .tpr-back{color:rgba(251,238,219,.8);}
   .cat-head.is-xmas .tpr-back{align-self:center;}
   /* Ramadan: deep burgundy + gold header, the Ramadan Kareem art on the image side */
-  .cat-head.is-ramadan{background:radial-gradient(ellipse 80% 120% at 20% 40%, #5a1018, #2a0508 75%);position:relative;}
-  .cat-head.is-ramadan .cat-title{color:#fbeedb;letter-spacing:1px;text-shadow:0 2px 14px rgba(0,0,0,.35);}
-  .cat-head.is-ramadan .cat-eyebrow{color:#e8c98e;}
-  .cat-head.is-ramadan .cat-desc{color:rgba(251,238,219,.85);}
-  .cat-head.is-ramadan .crumb, .cat-head.is-ramadan .crumb a, .cat-head.is-ramadan .tpr-back{color:rgba(251,238,219,.8);}
-  .cat-head.is-ramadan .crumb .current{color:#e8c98e;}
-  .cat-head.is-ramadan .cat-head-img{background-position:center 35%;}
-  .cs-card.is-ramadan{background:#3a080d url('categ photos/ramadan-kareem2.webp') center 30%/cover no-repeat;}
-  .cs-card.is-ramadan::before{background:radial-gradient(ellipse 60% 70% at 50% 50%, rgba(40,4,8,.8), rgba(40,4,8,.45) 85%);}
+  /* Ramadan: warm ivory + bronze header to match the Ramadan Decor art */
+  .cat-head.is-ramadan{background:radial-gradient(ellipse 80% 120% at 20% 40%, #fbf3e4, #efe0c4 80%);}
+  .cat-head.is-ramadan .cat-title{color:#4a2e14;letter-spacing:1px;}
+  .cat-head.is-ramadan .cat-eyebrow{color:#a87b3c;}
+  .cat-head.is-ramadan .cat-desc{color:#6b5236;}
+  .cat-head.is-ramadan .crumb, .cat-head.is-ramadan .crumb a, .cat-head.is-ramadan .tpr-back{color:#7a5f40;}
+  .cat-head.is-ramadan .crumb .current{color:#a87b3c;}
+  .cat-head.is-ramadan .cat-head-img{background-position:center 40%;}
+  .cs-card.is-ramadan{background:#3a2612 url('categ photos/ramadan-decor.webp') center 30%/cover no-repeat;}
+  .cs-card.is-ramadan::before{background:radial-gradient(ellipse 60% 70% at 50% 50%, rgba(45,28,12,.78), rgba(45,28,12,.4) 85%);}
   @media (max-width:640px){ .cat-head.is-xmas{min-height:0;} .cat-head.is-xmas .cat-head-text{padding:22px 18px 30px;} }
 
   /* ---------- SUBCATEGORY TABS ---------- */
@@ -825,9 +826,9 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
   </a>
 
 <script src="analytics.js"></script>
-<script src="catalog.js?v=ram5"></script>
-<script src="i18n.js?v=ram5"></script>
-<script src="shared-ui.js?v=ram5"></script>
+<script src="catalog.js?v=ram6"></script>
+<script src="i18n.js?v=ram6"></script>
+<script src="shared-ui.js?v=ram6"></script>
 <script>
 if (window.TPR_I18N) window.TPR_I18N.applyStaticTranslations();
 const t = window.TPR_I18N ? window.TPR_I18N.t : function(k){ return k; };

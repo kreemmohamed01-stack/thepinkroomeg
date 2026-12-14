@@ -41,9 +41,10 @@ window.TPR_RAMADAN = (function(){
 
 /* Home hero: crescent, twinkling stars and hanging lanterns while the season is on */
 (function(){
+  const HERO_DECOR = false; // hero crescent/stars/lanterns: switched off for now, set true to bring back
   function decorate(){
     const sky = document.getElementById('ramSky');
-    if (!sky || !window.TPR_RAMADAN.on()) return;
+    if (!HERO_DECOR || !sky || !window.TPR_RAMADAN.on()) return;
     const moon = '<svg class="ram-moon" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 2.5a9.5 9.5 0 1 0 6 16.9A8 8 0 0 1 15.5 2.5z"/></svg>';
     const star = (x, y, delay) => `<svg class="ram-star" style="left:${x}%;top:${y}%;animation-delay:${delay}s" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c.7 6.4 5.6 11.3 12 12-6.4.7-11.3 5.6-12 12-.7-6.4-5.6-11.3-12-12C6.4 11.3 11.3 6.4 12 0z"/></svg>`;
     const lantern = (side, pos, len, size, delay) => `<span class="ram-lantern" style="${side}:${pos}%;--len:${len}px;--sz:${size}px;animation-delay:${delay}s">` +
@@ -239,7 +240,7 @@ window.tprFromLabel = function(){ return document.documentElement.lang === 'ar' 
           <span class="tpr-menu-xmas-txt"><b>${t('christmas')}</b><em>${t('shopTheCollection')} <i>&rsaquo;</i></em></span>
         </a>
         <a href="category.html?cat=ramadan" class="tpr-menu-ramadan" aria-label="${t('ramadan')}">
-          <img src="categ photos/ramadan-banner2.webp" alt="" width="932" height="260" decoding="async">
+          <img src="categ photos/ramadan-decor-banner.webp" alt="" width="1170" height="381" decoding="async">
         </a>
         <a href="category.html?cat=all">${t('shopAll')}</a>
         <a href="category.html?cat=paintings">${t('paintings')}</a>

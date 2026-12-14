@@ -201,7 +201,7 @@
 /* Ramadan card — the artwork carries its own title + CTA */
 .tpr-menu-nav a.tpr-menu-ramadan{
   display:block;margin:0 0 10px;padding:0;overflow:hidden;line-height:0;
-  border:1px solid #c9a46a;border-radius:12px;background:#3a080d;
+  border:1px solid #c9a46a;border-radius:12px;background:#efe0c4;
   box-shadow:0 10px 26px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,220,160,.18);
 }
 .tpr-menu-nav a.tpr-menu-ramadan:hover{padding-left:0;}
