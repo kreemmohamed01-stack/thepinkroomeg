@@ -198,15 +198,12 @@
 }
 .tpr-menu-xmas-txt em{font:400 13px/1 'Poppins',sans-serif;font-style:normal;letter-spacing:.3px;color:#f6e6cc;}
 .tpr-menu-xmas-txt em i{font-style:normal;font-size:16px;margin-left:6px;}
-/* Ramadan card — the artwork already carries its title + CTA */
-.tpr-menu-nav a.tpr-menu-ramadan{
-  display:block;margin:0 0 10px;padding:0;overflow:hidden;line-height:0;
-  border:1px solid #c9a46a;border-radius:12px;background:#4a0d12;
-  box-shadow:0 10px 26px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,220,160,.18);
+/* Ramadan card — same look as the Christmas card, burgundy + lanterns art */
+.tpr-menu-nav a.tpr-menu-xmas.tpr-menu-ramadan{
+  margin-top:0;background:#3a080d url('categ photos/ramadan-menu.webp') center 40%/cover no-repeat;
 }
-.tpr-menu-nav a.tpr-menu-ramadan:hover{padding-left:0;}
-.tpr-menu-nav a.tpr-menu-ramadan img{display:block;width:100%;height:auto;transition:transform .6s ease;}
-.tpr-menu-nav a.tpr-menu-ramadan:hover img{transform:scale(1.04);}
+.tpr-menu-nav a.tpr-menu-ramadan::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 80% at 50% 50%, rgba(40,4,8,.6), rgba(40,4,8,.2) 80%);}
 .tpr-menu.open .tpr-menu-nav a:nth-child(12){transition-delay:0.63s;}
 .tpr-menu.open .tpr-menu-nav a:nth-child(13){transition-delay:0.68s;}
 .tpr-menu-label, .tpr-menu-rooms{
