@@ -1,3 +1,65 @@
+/* ============================================================
+   RAMADAN SEASON — one place for the dates. Everything Ramadan on the
+   storefront (home strip, hero crescent + lanterns) turns itself on and
+   off from these, so nothing needs editing by hand each season.
+   Update the dates once a year (Ramadan moves ~11 days earlier yearly).
+   ============================================================ */
+window.TPR_RAMADAN = (function(){
+  const SHOW_FROM      = '2026-12-01'; // Ramadan decor starts appearing
+  const RAMADAN_START  = '2027-02-08'; // 1 Ramadan 1448 (expected)
+  const EID            = '2027-03-10'; // Eid al-Fitr (expected)
+  const SHOW_UNTIL     = '2027-03-13'; // last day of Eid decor
+  const CHRISTMAS_UNTIL= '2027-01-07'; // Coptic Christmas — Christmas strip ends after this
+  const today = () => { // calendar date in Cairo, as YYYY-MM-DD
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date()); }
+    catch (e) { return new Date().toISOString().slice(0, 10); }
+  };
+  const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+  const tr = (k, fb) => { const I = window.TPR_I18N, v = I && I.t && I.t(k); return (!v || v === k) ? fb : v; };
+  function phase(){
+    const d = today();
+    if (d < SHOW_FROM || d > SHOW_UNTIL) return 'off';
+    if (d < RAMADAN_START) return 'pre';
+    if (d < EID) return 'ramadan';
+    return 'eid';
+  }
+  function countdownText(){
+    const d = today(), p = phase();
+    if (p === 'pre') {
+      const n = days(d, RAMADAN_START);
+      return n === 1 ? tr('ramDayTo', '1 day to Ramadan') : tr('ramDaysTo', '{n} days to Ramadan').replace('{n}', n);
+    }
+    if (p === 'ramadan') {
+      if (d === RAMADAN_START) return tr('ramToday', 'Ramadan begins today');
+      return tr('ramDuring', 'Ramadan Kareem · {n} days to Eid').replace('{n}', days(d, EID));
+    }
+    if (p === 'eid') return tr('ramEid', 'Eid Mubarak');
+    return '';
+  }
+  return { phase, countdownText, christmasOn: () => today() <= CHRISTMAS_UNTIL, on: () => phase() !== 'off' };
+})();
+
+/* Home hero: crescent, twinkling stars and hanging lanterns while the season is on */
+(function(){
+  function decorate(){
+    const sky = document.getElementById('ramSky');
+    if (!sky || !window.TPR_RAMADAN.on()) return;
+    const moon = '<svg class="ram-moon" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 2.5a9.5 9.5 0 1 0 6 16.9A8 8 0 0 1 15.5 2.5z"/></svg>';
+    const star = (x, y, delay) => `<svg class="ram-star" style="left:${x}%;top:${y}%;animation-delay:${delay}s" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c.7 6.4 5.6 11.3 12 12-6.4.7-11.3 5.6-12 12-.7-6.4-5.6-11.3-12-12C6.4 11.3 11.3 6.4 12 0z"/></svg>`;
+    const lantern = (side, pos, len, size, delay) => `<span class="ram-lantern" style="${side}:${pos}%;--len:${len}px;--sz:${size}px;animation-delay:${delay}s">` +
+      '<svg viewBox="0 0 40 64"><defs><radialGradient id="rg" cx="50%" cy="55%" r="50%"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".6" stop-color="#f0b452"/><stop offset="1" stop-color="#b06a1c"/></radialGradient></defs>' +
+      '<path d="M14 6h12l-2-5h-8z" fill="#c9a46a"/><path d="M8 10h24l-3-4H11z" fill="#d9b877"/>' +
+      '<path d="M8 10h24l2 8v22l-6 8H12l-6-8V18z" fill="url(#rg)" stroke="#c9a46a" stroke-width="1.5"/>' +
+      '<path d="M20 12v34M13 14l-3 6v18l4 6M27 14l3 6v18l-4 6" stroke="#8a5a1e" stroke-width="1.2" fill="none" opacity=".7"/>' +
+      '<path d="M12 48h16l-3 6H15z" fill="#c9a46a"/><path d="M18 54h4v6h-4z" fill="#d9b877"/><circle cx="20" cy="62" r="2" fill="#d9b877"/></svg></span>';
+    sky.innerHTML = moon +
+      star(14, 30, 0) + star(24, 18, 1.1) + star(70, 22, .5) + star(82, 40, 1.7) + star(60, 12, 2.3) + star(36, 26, .8) +
+      lantern('left', 3, 90, 34, 0) + lantern('left', 10, 150, 26, .7) + lantern('right', 4, 120, 30, .3) + lantern('right', 12, 70, 24, 1.1);
+    sky.hidden = false;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', decorate); else decorate();
+})();
+
 /* Products priced per size (no single price) show "From <lowest size price>"
    on cards, search and lists instead of an empty / 0 price. */
 window.tprSizeMin = function(p){
@@ -135,7 +197,10 @@ window.tprFromLabel = function(){ return document.documentElement.lang === 'ar' 
         <button class="tpr-icon" id="tprMenuBtn" aria-label="Menu">${ICONS.menu}</button>
         <button class="tpr-lang" id="tprLangBtn" aria-label="Switch language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><line x1="3.2" y1="9" x2="20.8" y2="9"/><line x1="3.2" y1="15" x2="20.8" y2="15"/></svg><span id="tprLangLabel">ENG</span></button>
         <nav class="tpr-desknav">
-          <a href="category.html?cat=all">${t('shopAll')}</a>
+          <a href="category.html?cat=ramadan" class="tpr-menu-ramadan" aria-label="${t('ramadan')}">
+          <img src="categ photos/ramadan-banner.webp" alt="" width="1130" height="360" loading="lazy" decoding="async">
+        </a>
+        <a href="category.html?cat=all">${t('shopAll')}</a>
           <a href="category.html?cat=paintings">${t('paintings')}</a>
           <a href="category.html?cat=lighting">${t('lighting')}</a>
           <a href="category.html?cat=furniture">${t('furniture')}</a>

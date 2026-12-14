@@ -164,6 +164,16 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
   .cat-head.is-xmas .cat-desc{color:rgba(251,238,219,.85);}
   .cat-head.is-xmas .crumb, .cat-head.is-xmas .crumb a, .cat-head.is-xmas .tpr-back{color:rgba(251,238,219,.8);}
   .cat-head.is-xmas .tpr-back{align-self:center;}
+  /* Ramadan: deep burgundy + gold header, the Ramadan Kareem art on the image side */
+  .cat-head.is-ramadan{background:radial-gradient(ellipse 80% 120% at 20% 40%, #5a1018, #2a0508 75%);position:relative;}
+  .cat-head.is-ramadan .cat-title{color:#fbeedb;letter-spacing:1px;text-shadow:0 2px 14px rgba(0,0,0,.35);}
+  .cat-head.is-ramadan .cat-eyebrow{color:#e8c98e;}
+  .cat-head.is-ramadan .cat-desc{color:rgba(251,238,219,.85);}
+  .cat-head.is-ramadan .crumb, .cat-head.is-ramadan .crumb a, .cat-head.is-ramadan .tpr-back{color:rgba(251,238,219,.8);}
+  .cat-head.is-ramadan .crumb .current{color:#e8c98e;}
+  .cat-head.is-ramadan .cat-head-img{background-position:center 35%;}
+  .cs-card.is-ramadan{background:#3a080d url('categ photos/ramadan-kareem.webp') center 30%/cover no-repeat;}
+  .cs-card.is-ramadan::before{background:radial-gradient(ellipse 60% 70% at 50% 50%, rgba(40,4,8,.8), rgba(40,4,8,.45) 85%);}
   @media (max-width:640px){ .cat-head.is-xmas{min-height:0;} .cat-head.is-xmas .cat-head-text{padding:22px 18px 30px;} }
 
   /* ---------- SUBCATEGORY TABS ---------- */
@@ -757,6 +767,7 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
           <li><a href="category.html?cat=wall-art" data-i18n="catWallArt">WallArt</a></li>
           <li><a href="category.html?cat=plants" data-i18n="catPlants">Artificial Plants</a></li>
           <li><a href="category.html?cat=christmas-decor" data-i18n="catChristmas">Christmas Decor</a></li>
+          <li><a href="category.html?cat=ramadan" data-i18n="catRamadan">Ramadan Kareem</a></li>
           <li><a href="category.html?cat=sale-offers" data-i18n="catSale">Sale</a></li>
         </ul>
       </div>
@@ -915,6 +926,12 @@ if ((params.get('q') || '').trim()){
 document.getElementById('catHeroImg').style.backgroundImage = `url('${category.hero}')`;
 // Christmas: the whole header becomes the festive red banner (same art as the menu card)
 if (catSlug === 'christmas-decor') document.querySelector('.cat-head').classList.add('is-xmas');
+if (catSlug === 'ramadan') {
+  document.querySelector('.cat-head').classList.add('is-ramadan');
+  document.querySelector('.cs-card').classList.add('is-ramadan');
+  const ce = document.querySelector('[data-i18n="csEyebrow"]'); if (ce) { ce.setAttribute('data-i18n','csRamEyebrow'); ce.textContent = t('csRamEyebrow'); }
+  const cs2 = document.querySelector('[data-i18n="csSub"]'); if (cs2) { cs2.setAttribute('data-i18n','csRamSub'); cs2.textContent = t('csRamSub'); }
+}
 
 /* ---------- SEO: keep meta description/canonical/OG in sync with whatever's actually showing ---------- */
 (function(){
@@ -1253,7 +1270,7 @@ function renderPagination(total){
 function render(){
   // Christmas Decor with nothing in it yet: show "Coming Soon" instead of an empty grid
   const cs = document.getElementById('comingSoon');
-  const soon = catSlug === 'christmas-decor' && !scopedProducts().length;
+  const soon = (catSlug === 'christmas-decor' || catSlug === 'ramadan') && !scopedProducts().length;
   cs.hidden = !soon;
   document.querySelector('.toolbar').style.display = soon ? 'none' : '';
   document.querySelector('.cat-body').style.display = soon ? 'none' : '';

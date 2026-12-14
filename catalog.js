@@ -109,8 +109,17 @@ const CATEGORIES = {
     description: 'Festive ornaments, glowing accents and seasonal pieces to dress your home for the holidays.',
     hero: 'categ photos/christmas-decor.jpg',
     subcategories: []
+  },
+  'ramadan': {
+    name: 'Ramadan Kareem',
+    description: 'Lanterns, crescents and warm golden pieces to welcome the holy month at home.',
+    hero: 'categ photos/ramadan-kareem.webp',
+    subcategories: []
   }
 };
+/* Seasonal categories that must exist even if the dashboard's saved list
+   predates them (the saved list replaces CATEGORIES wholesale). */
+const SEASONAL_CATEGORY_DEFAULTS = { ramadan: CATEGORIES.ramadan };
 
 /* Shop by Room — a second browsing axis, each with its own page.
    No products are assigned to any room yet; every product's `rooms`
@@ -202,6 +211,7 @@ const SITE_STRUCTURE_READY = fetch('/api/products?action=site-structure')
       if (data.categories && Object.keys(data.categories).length) {
         Object.keys(CATEGORIES).forEach(k => delete CATEGORIES[k]);
         Object.assign(CATEGORIES, data.categories);
+        Object.keys(SEASONAL_CATEGORY_DEFAULTS).forEach(k => { if (!CATEGORIES[k]) CATEGORIES[k] = SEASONAL_CATEGORY_DEFAULTS[k]; });
       }
       if (data.rooms && Object.keys(data.rooms).length) {
         Object.keys(ROOMS).forEach(k => delete ROOMS[k]);

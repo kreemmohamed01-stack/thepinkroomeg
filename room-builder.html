@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<script>
+(function(){try{var l=localStorage.getItem('tpr_lang')==='ar'?'ar':'en';
+var d=document.documentElement;d.lang=l;d.dir=l==='ar'?'rtl':'ltr';
+/* Arabic font: only Arabic visitors need it, and loaded non-blocking */
+if(l==='ar'){var f=document.createElement('link');f.rel='stylesheet';f.href='https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap';document.head.appendChild(f);}}catch(e){}})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Room Builder | The Pink Room</title>
+<meta name="description" content="Style a full room with The Pink Room — pick a space, add pieces, and see your room come together before you buy.">
+<link rel="canonical" href="https://thepinkroomeg.com/room-builder.html">
+
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap"></noscript>
+<link rel="stylesheet" href="shared-ui.css">
+<style>
+  :root{
+    --cream:#f5f0e8;
+    --cream-light:#f8f4ee;
+    --beige:#e9dfd0;
+    --beige-soft:#efe6d8;
+    --gold:#c9a97c;
+    --gold-deep:#b08d5c;
+    --ink:#1c1a17;
+    --ink-soft:#3a362f;
+    --line:#d8cdbb;
+    --shine: rgba(201,169,124,.55);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:'Poppins',sans-serif;
+    background:var(--cream-light);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  a{text-decoration:none;color:inherit;}
+  ul{list-style:none;}
+  button{font-family:inherit;border:none;background:none;cursor:pointer;color:inherit;}
+  img{display:block;max-width:100%;}
+
+  /* ---------- INTRO ---------- */
+  .rb-intro{
+    padding:70px 24px 40px;
+    text-align:center;
+    max-width:720px;
+    margin:0 auto;
+  }
+  .rb-eyebrow{font-size:11px;letter-spacing:4px;font-weight:600;color:var(--gold-deep);margin-bottom:16px;}
+  .rb-title{
+    font-family:'Playfair Display', serif;font-weight:400;
+    font-size:44px;line-height:1.12;color:var(--ink);margin-bottom:16px;
+  }
+  .rb-sub{font-size:14.5px;line-height:1.85;color:var(--ink-soft);}
+
+  /* ---------- ROOM PICKER ---------- */
+  .rb-picker{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));
+    gap:18px;
+    max-width:1180px;
+    margin:0 auto 80px;
+    padding:0 24px;
+  }
+  .rb-pick-card{
+    position:relative;
+    border-radius:4px;
+    overflow:hidden;
+    aspect-ratio:4/5;
+    cursor:pointer;
+    box-shadow:0 10px 30px rgba(28,26,23,.08);
+    transition:transform .5s cubic-bezier(.16,1,.3,1), box-shadow .5s ease;
+  }
+  .rb-pick-card:hover{transform:translateY(-6px); box-shadow:0 22px 45px rgba(28,26,23,.16);}
+  .rb-pick-card img{width:100%;height:100%;object-fit:cover;transition:transform .8s ease;}
+  .rb-pick-card:hover img{transform:scale(1.06);}
+  .rb-pick-shade{
+    position:absolute;inset:0;
+    background:linear-gradient(180deg, rgba(20,17,14,0) 40%, rgba(20,17,14,.78) 100%);
+  }
+  .rb-pick-label{
+    position:absolute;left:0;right:0;bottom:0;
+    padding:22px 20px;
+    color:#fff;
+  }
+  .rb-pick-name{font-family:'Playfair Display', serif;font-size:21px;margin-bottom:4px;}
+  .rb-pick-count{font-size:10.5px;letter-spacing:1.5px;color:var(--gold);text-transform:uppercase;}
+
+  /* ---------- BUILDER LAYOUT ---------- */
+  .rb-builder{display:none;}
+  .rb-builder.active{display:block;}
+  .rb-bar{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:16px 28px;
+    background:var(--beige-soft);
+    border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);
+    flex-wrap:wrap;
+  }
+  .rb-bar-left{display:flex;align-items:center;gap:14px;}
+  .rb-back{
+    display:flex;align-items:center;gap:8px;
+    font-size:12px;letter-spacing:1px;color:var(--ink-soft);
+    transition:color .3s ease;
+  }
+  .rb-back:hover{color:var(--gold-deep);}
+  .rb-back svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;}
+  .rb-bar-title{font-family:'Playfair Display', serif;font-size:22px;}
+  .rb-bar-right{display:flex;align-items:center;gap:22px;flex-wrap:wrap;}
+  .rb-total{font-size:13px;color:var(--ink-soft);}
+  .rb-total b{color:var(--ink);font-weight:600;}
+  .rb-cta{
+    background:var(--ink);color:#fff;
+    padding:13px 26px;
+    font-size:11.5px;letter-spacing:2px;font-weight:600;
+    border-radius:2px;
+    transition:background .3s ease, transform .3s ease;
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .rb-cta:hover{background:var(--gold-deep); transform:translateY(-1px);}
+  .rb-cta:disabled{opacity:.35;cursor:not-allowed;transform:none;}
+  .rb-clear{font-size:11.5px;color:var(--ink-soft);letter-spacing:1px;text-decoration:underline;text-underline-offset:3px;}
+  .rb-clear:hover{color:var(--ink);}
+
+  .rb-stage-wrap{
+    display:grid;
+    grid-template-columns:1fr 320px;
+    gap:0;
+    min-height:70vh;
+  }
+  @media (max-width:960px){
+    .rb-stage-wrap{grid-template-columns:1fr;}
+  }
+
+  /* ---------- CANVAS / STAGE ---------- */
+  .rb-stage{
+    position:relative;
+    background:#000;
+    overflow:hidden;
+    min-height:60vh;
+    touch-action:none;
+  }
+  .rb-stage-bg{
+    position:absolute;inset:0;
+    width:100%;height:100%;
+    object-fit:cover;
+    pointer-events:none;
+    filter:brightness(.94);
+  }
+  .rb-hint{
+    position:absolute;top:18px;left:18px;
+    background:rgba(20,17,14,.55);
+    backdrop-filter:blur(6px);
+    color:#fff;
+    font-size:11px;letter-spacing:1px;
+    padding:9px 16px;
+    border-radius:30px;
+    display:flex;align-items:center;gap:8px;
+    z-index:5;
+    transition:opacity .6s ease;
+  }
+  .rb-hint svg{width:14px;height:14px;stroke:var(--gold);fill:none;stroke-width:1.6;}
+  .rb-empty-note{
+    position:absolute;inset:0;
+    display:flex;align-items:center;justify-content:center;
+    flex-direction:column;gap:10px;
+    color:rgba(255,255,255,.75);
+    text-align:center;padding:20px;
+    pointer-events:none;
+  }
+  .rb-empty-note svg{width:34px;height:34px;stroke:var(--gold);fill:none;stroke-width:1.2;opacity:.8;}
+  .rb-empty-note span{font-size:12.5px;letter-spacing:.5px;max-width:260px;line-height:1.7;}
+
+  .rb-placed{
+    position:absolute;
+    cursor:grab;
+    touch-action:none;
+    filter:drop-shadow(0 14px 22px rgba(0,0,0,.45));
+    user-select:none;
+  }
+  .rb-placed.dragging{cursor:grabbing; z-index:50; filter:drop-shadow(0 20px 30px rgba(0,0,0,.55));}
+  .rb-placed img{width:100%;height:100%;object-fit:contain;pointer-events:none;border-radius:2px;}
+  .rb-placed-frame{
+    position:absolute;inset:-3px;
+    border:1.5px dashed transparent;
+    border-radius:4px;
+    transition:border-color .2s ease;
+    pointer-events:none;
+  }
+  .rb-placed:hover .rb-placed-frame,
+  .rb-placed.dragging .rb-placed-frame{border-color:var(--gold);}
+  .rb-placed-remove{
+    position:absolute;top:-11px;right:-11px;
+    width:24px;height:24px;border-radius:50%;
+    background:#fff;color:var(--ink);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 3px 10px rgba(0,0,0,.3);
+    opacity:0;transform:scale(.7);
+    transition:opacity .2s ease, transform .2s ease;
+    z-index:6;
+  }
+  .rb-placed:hover .rb-placed-remove{opacity:1;transform:scale(1);}
+  .rb-placed-remove svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.2;}
+  .rb-resize{
+    position:absolute;right:-9px;bottom:-9px;
+    width:18px;height:18px;border-radius:50%;
+    background:var(--gold);border:2px solid #fff;
+    cursor:nwse-resize;
+    opacity:0;transition:opacity .2s ease;
+    box-shadow:0 2px 8px rgba(0,0,0,.35);
+    z-index:6;
+  }
+  .rb-placed:hover .rb-resize,
+  .rb-placed.dragging .rb-resize{opacity:1;}
+
+  /* ---------- PRODUCT RAIL ---------- */
+  .rb-rail{
+    background:var(--cream-light);
+    border-left:1px solid var(--line);
+    display:flex;flex-direction:column;
+    max-height:70vh;
+  }
+  @media (max-width:960px){ .rb-rail{border-left:none;border-top:1px solid var(--line); max-height:none;} }
+  .rb-rail-head{
+    padding:18px 20px 12px;
+    border-bottom:1px solid var(--line);
+  }
+  .rb-rail-head h3{font-family:'Playfair Display', serif;font-size:16px;font-weight:400;margin-bottom:4px;}
+  .rb-rail-head p{font-size:11.5px;color:var(--ink-soft);letter-spacing:.3px;}
+  .rb-rail-list{
+    overflow-y:auto;
+    padding:14px 16px 24px;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    flex:1;
+  }
+  @media (max-width:960px){ .rb-rail-list{grid-template-columns:repeat(auto-fill, minmax(130px,1fr));} }
+  .rb-item{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:3px;
+    overflow:hidden;
+    cursor:pointer;
+    transition:border-color .3s ease, box-shadow .3s ease, transform .3s ease;
+    position:relative;
+  }
+  .rb-item:hover{border-color:var(--gold); box-shadow:0 8px 20px rgba(28,26,23,.1); transform:translateY(-2px);}
+  .rb-item.added{border-color:var(--gold-deep);}
+  .rb-item-img{aspect-ratio:1/1;background:var(--beige-soft);overflow:hidden;}
+  .rb-item-img img{width:100%;height:100%;object-fit:cover;}
+  .rb-item-body{padding:9px 10px 11px;}
+  .rb-item-name{font-size:11px;line-height:1.4;margin-bottom:5px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .rb-item-price{font-size:11.5px;font-weight:600;color:var(--gold-deep);}
+  .rb-item-badge{
+    position:absolute;top:6px;right:6px;
+    width:20px;height:20px;border-radius:50%;
+    background:var(--ink);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    opacity:0;transform:scale(.6);
+    transition:opacity .2s ease, transform .2s ease;
+  }
+  .rb-item.added .rb-item-badge{opacity:1;transform:scale(1);}
+  .rb-item-badge svg{width:10px;height:10px;stroke:#fff;fill:none;stroke-width:2.4;}
+
+  /* ---------- LIST FOOTER (selected pieces summary, mobile-friendly) ---------- */
+  .rb-selected-strip{
+    display:flex;gap:10px;overflow-x:auto;
+    padding:14px 20px;
+    border-top:1px solid var(--line);
+    background:var(--beige-soft);
+  }
+  .rb-selected-strip:empty{display:none;}
+  .rb-sel-chip{
+    flex:0 0 auto;
+    display:flex;align-items:center;gap:8px;
+    background:#fff;border:1px solid var(--line);
+    border-radius:30px;padding:5px 12px 5px 5px;
+    font-size:11px;
+  }
+  .rb-sel-chip img{width:26px;height:26px;border-radius:50%;object-fit:cover;}
+
+  .rb-note{
+    text-align:center;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    padding:16px 24px 60px;
+    letter-spacing:.3px;
+  }
+
+  /* toast */
+  .rb-toast{
+    position:fixed;left:50%;bottom:28px;transform:translate(-50%, 20px);
+    background:var(--ink);color:#fff;
+    padding:12px 22px;border-radius:30px;
+    font-size:12px;letter-spacing:.5px;
+    opacity:0;pointer-events:none;
+    transition:opacity .35s ease, transform .35s ease;
+    z-index:200;
+  }
+  .rb-toast.show{opacity:1;transform:translate(-50%, 0);}
+</style>
+</head>
+<body>
+
+<div data-tpr-nav></div>
+
+<section class="rb-intro">
+  <div class="rb-eyebrow">SHOP BY ROOM</div>
+  <h1 class="rb-title">Design the Room, Not Just the Piece</h1>
+  <p class="rb-sub">Choose a space, place the pieces you love against it, and build a room you can picture living in — then add it all to your bag in one go.</p>
+</section>
+
+<div class="rb-picker" id="rbPicker"></div>
+
+<div class="rb-builder" id="rbBuilder">
+  <div class="rb-bar">
+    <div class="rb-bar-left">
+      <button class="rb-back" id="rbBack">
+        <svg viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        Change Room
+      </button>
+      <div class="rb-bar-title" id="rbBarTitle"></div>
+    </div>
+    <div class="rb-bar-right">
+      <button class="rb-clear" id="rbClear">Clear room</button>
+      <div class="rb-total">Your room — <b id="rbTotal">EGP 0.00</b></div>
+      <button class="rb-cta" id="rbAddAll" disabled>
+        Add All To Bag
+        <svg viewBox="0 0 24 24" width="14" height="14"><path d="M6.5 8h11l.9 12.1a2 2 0 0 1-2 2.15H7.6a2 2 0 0 1-2-2.15L6.5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="rb-stage-wrap">
+    <div class="rb-stage" id="rbStage">
+      <img class="rb-stage-bg" id="rbStageBg" alt="">
+      <div class="rb-hint" id="rbHint">
+        <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+        Tap a piece to place it — drag to move, corner to resize
+      </div>
+      <div class="rb-empty-note" id="rbEmptyNote">
+        <svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
+        <span>Your room is empty. Pick pieces from the right to start styling this space.</span>
+      </div>
+    </div>
+    <aside class="rb-rail">
+      <div class="rb-rail-head">
+        <h3 id="rbRailTitle">Pieces for this room</h3>
+        <p id="rbRailSub">Tap to add to the scene</p>
+      </div>
+      <div class="rb-rail-list" id="rbRailList"></div>
+    </aside>
+  </div>
+  <div class="rb-note">Placement is a preview to help you plan the look — final sizing may vary slightly from real proportions.</div>
+</div>
+
+<div class="rb-toast" id="rbToast"></div>
+
+<footer class="site-footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <div class="footer-logo">
+        <div class="logo-main"><span>T</span><span>H</span><span>E</span><span class="sp"></span><span>P</span><span>I</span><span>N</span><span>K</span><span class="sp"></span><span>R</span><span>O</span><span>O</span><span>M</span></div>
+        <div class="logo-tagline"><i class="logo-rule"></i><span data-i18n="homeAccessories">HOME ACCESSORIES</span></div>
+      </div>
+      <p class="footer-about" data-i18n="catFooterAbout">Curated elegance for every home. Timeless pieces, selected with love.</p>
+    </div>
+
+    <div>
+      <h4 class="footer-heading" data-i18n="footerShop">SHOP</h4>
+      <ul class="footer-links">
+        <li><a href="category.html?cat=paintings" data-i18n="catPaintings">Paintings</a></li>
+        <li><a href="category.html?cat=accessories" data-i18n="catAccessories">Accessories</a></li>
+        <li><a href="category.html?cat=lighting" data-i18n="catLighting">Lighting</a></li>
+        <li><a href="category.html?cat=furniture" data-i18n="catFurniture">Furniture</a></li>
+        <li><a href="category.html?cat=wall-art" data-i18n="catWallArt">WallArt</a></li>
+        <li><a href="category.html?cat=plants" data-i18n="catPlants">Artificial Plants</a></li>
+        <li><a href="category.html?cat=christmas-decor" data-i18n="catChristmas">Christmas Decor</a></li>
+          <li><a href="category.html?cat=ramadan" data-i18n="catRamadan">Ramadan Kareem</a></li>
+        <li><a href="category.html?cat=sale-offers" data-i18n="catSale">Sale</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <h4 class="footer-heading" data-i18n="footerCustomerCare">CUSTOMER CARE</h4>
+      <ul class="footer-links">
+        <li><a href="refund-return-policy.html" data-i18n="refundPolicy">Refund &amp; Return Policy</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-contact">
+      <h4 class="footer-heading" data-i18n="footerFollowUs">FOLLOW US</h4>
+      <div class="footer-socials">
+        <a href="https://www.instagram.com/thepinkroom_eg?igsh=dnZrbW9xazV2dGp5" target="_blank" rel="noopener" class="footer-social footer-instagram-badge" aria-label="Instagram" id="footIG">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>
+        </a>
+        <a href="https://maps.app.goo.gl/s7NcLQyFgrmkZEms6?g_st=ac" target="_blank" rel="noopener" class="footer-social footer-maps-badge" aria-label="Google Maps" id="footMap">
+          <svg viewBox="0 0 24 24"><path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12Z"/><circle cx="12" cy="9" r="2.6"/></svg>
+        </a>
+        <a href="https://wa.me/201207803666" target="_blank" rel="noopener" class="footer-social footer-whatsapp-badge" aria-label="WhatsApp" id="footWA">
+          <svg viewBox="0 0 32 32" fill="#fff" stroke="none"><path d="M16.004 3C9.06 3 3.43 8.62 3.43 15.56c0 2.45.68 4.73 1.86 6.68L3 29l6.94-2.24a12.5 12.5 0 0 0 6.06 1.55h.005c6.94 0 12.57-5.62 12.57-12.56C28.58 8.8 22.95 3 16.004 3Zm0 22.9h-.004a10.4 10.4 0 0 1-5.3-1.45l-.38-.22-4.12 1.33 1.35-4.02-.25-.41a10.35 10.35 0 0 1-1.6-5.53c0-5.75 4.68-10.42 10.44-10.42 2.79 0 5.4 1.09 7.37 3.06a10.34 10.34 0 0 1 3.05 7.36c0 5.75-4.68 10.3-10.53 10.3Zm5.72-7.72c-.31-.16-1.87-.92-2.16-1.03-.29-.1-.5-.16-.72.16-.21.31-.83 1.03-1.02 1.25-.19.21-.38.24-.7.08-.31-.16-1.32-.49-2.51-1.56-.93-.83-1.56-1.85-1.74-2.17-.18-.31-.02-.48.14-.64.14-.14.31-.37.47-.55.16-.19.21-.31.31-.52.1-.21.05-.4-.03-.55-.08-.16-.72-1.75-.99-2.39-.26-.63-.53-.54-.72-.55-.19-.01-.4-.01-.61-.01-.21 0-.55.08-.84.4-.29.31-1.1 1.08-1.1 2.63 0 1.55 1.13 3.05 1.29 3.26.16.21 2.22 3.42 5.39 4.79.75.32 1.34.52 1.8.66.76.24 1.44.21 1.99.13.61-.09 1.87-.76 2.13-1.5.26-.73.26-1.36.18-1.5-.08-.13-.28-.21-.6-.36Z"/></svg>
+        </a>
+      </div>
+      <a href="mailto:thepinkroomeg@gmail.com" class="footer-contact-item" id="footEmailContact">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/></svg>
+        <span id="footEmailLabel">thepinkroomeg@gmail.com</span>
+      </a>
+      <a href="https://maps.app.goo.gl/s7NcLQyFgrmkZEms6?g_st=ac" target="_blank" rel="noopener" class="footer-contact-item" id="footMapContact">
+        <svg viewBox="0 0 24 24"><path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>
+        <span data-i18n="footerFindMaps">Find us on Google Maps</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="footer-credit">
+    <span class="footer-credit-box">
+      Powered by
+      <a href="https://kreemaly.com" target="_blank" rel="noopener" class="footer-credit-name">Kreemaly</a>
+    </span>
+  </div>
+
+  <div class="footer-bottom">
+    <p class="footer-copy">&copy; 2025 The Pink Room. <span data-i18n="policyAllRightsReserved">All rights reserved.</span></p>
+    <div class="footer-legal">
+      <a href="#" data-i18n="footerTerms">Terms &amp; Conditions</a><span>|</span>
+      <a href="#" data-i18n="footerPrivacy">Privacy Policy</a><span>|</span>
+      <a href="refund-return-policy.html" data-i18n="refundPolicy">Refund &amp; Return Policy</a>
+    </div>
+  </div>
+</footer>
+
+<a href="https://wa.me/201207803666" target="_blank" rel="noopener" class="whatsapp-float" aria-label="Chat on WhatsApp" id="floatWA">
+  <svg viewBox="0 0 32 32" fill="currentColor" stroke="none"><path d="M16.004 3C9.06 3 3.43 8.62 3.43 15.56c0 2.45.68 4.73 1.86 6.68L3 29l6.94-2.24a12.5 12.5 0 0 0 6.06 1.55h.005c6.94 0 12.57-5.62 12.57-12.56C28.58 8.8 22.95 3 16.004 3Zm0 22.9h-.004a10.4 10.4 0 0 1-5.3-1.45l-.38-.22-4.12 1.33 1.35-4.02-.25-.41a10.35 10.35 0 0 1-1.6-5.53c0-5.75 4.68-10.42 10.44-10.42 2.79 0 5.4 1.09 7.37 3.06a10.34 10.34 0 0 1 3.05 7.36c0 5.75-4.68 10.3-10.53 10.3Zm5.72-7.72c-.31-.16-1.87-.92-2.16-1.03-.29-.1-.5-.16-.72.16-.21.31-.83 1.03-1.02 1.25-.19.21-.38.24-.7.08-.31-.16-1.32-.49-2.51-1.56-.93-.83-1.56-1.85-1.74-2.17-.18-.31-.02-.48.14-.64.14-.14.31-.37.47-.55.16-.19.21-.31.31-.52.1-.21.05-.4-.03-.55-.08-.16-.72-1.75-.99-2.39-.26-.63-.53-.54-.72-.55-.19-.01-.4-.01-.61-.01-.21 0-.55.08-.84.4-.29.31-1.1 1.08-1.1 2.63 0 1.55 1.13 3.05 1.29 3.26.16.21 2.22 3.42 5.39 4.79.75.32 1.34.52 1.8.66.76.24 1.44.21 1.99.13.61-.09 1.87-.76 2.13-1.5.26-.73.26-1.36.18-1.5-.08-.13-.28-.21-.6-.36Z"/></svg>
+</a>
+
+<script src="analytics.js"></script>
+<script src="catalog.js"></script>
+<script src="i18n.js"></script>
+<script src="shared-ui.js"></script>
+<script>
+if (window.TPR_I18N) window.TPR_I18N.applyStaticTranslations();
+
+/* ============================================================
+   ROOM BUILDER — pick a room, drag real products onto its photo,
+   add everything placed straight into the cart. Frontend-only:
+   placements live in memory for this visit (nothing persisted),
+   and "Add All To Bag" pushes each placed product through the
+   same window.TPR.addToCart() every other page already uses.
+   ============================================================ */
+
+const money = n => 'EGP ' + Number(n).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+const picker   = document.getElementById('rbPicker');
+const builder  = document.getElementById('rbBuilder');
+const stage    = document.getElementById('rbStage');
+const stageBg  = document.getElementById('rbStageBg');
+const railList = document.getElementById('rbRailList');
+const railTitle= document.getElementById('rbRailTitle');
+const barTitle = document.getElementById('rbBarTitle');
+const totalEl  = document.getElementById('rbTotal');
+const addAllBtn= document.getElementById('rbAddAll');
+const emptyNote= document.getElementById('rbEmptyNote');
+const hint     = document.getElementById('rbHint');
+const toast    = document.getElementById('rbToast');
+
+let currentRoomSlug = null;
+let placed = []; // { uid, product, x, y, w } — x/y/w in % of stage size
+
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=> toast.classList.remove('show'), 2200);
+}
+
+function renderPicker(){
+  const slugs = Object.keys(ROOMS || {});
+  picker.innerHTML = slugs.map(slug => {
+    const r = ROOMS[slug];
+    const count = (typeof PRODUCTS !== 'undefined' ? PRODUCTS : [])
+      .filter(p => Array.isArray(p.rooms) && p.rooms.includes(slug)).length;
+    return `
+    <div class="rb-pick-card" data-room="${slug}">
+      <img src="${r.hero}" alt="${r.name}" loading="lazy">
+      <div class="rb-pick-shade"></div>
+      <div class="rb-pick-label">
+        <div class="rb-pick-name">${r.name}</div>
+        <div class="rb-pick-count">${count} piece${count===1?'':'s'} available</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  picker.querySelectorAll('.rb-pick-card').forEach(card => {
+    card.addEventListener('click', () => openRoom(card.dataset.room));
+  });
+}
+
+function openRoom(slug){
+  const r = ROOMS[slug];
+  if (!r) return;
+  currentRoomSlug = slug;
+  placed = [];
+  stageBg.src = r.hero;
+  stageBg.alt = r.name;
+  barTitle.textContent = r.name;
+  railTitle.textContent = r.name + ' pieces';
+  picker.style.display = 'none';
+  builder.classList.add('active');
+  renderRail();
+  renderPlaced();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(()=> hint.style.opacity = '0', 4000);
+}
+
+function closeRoom(){
+  builder.classList.remove('active');
+  picker.style.display = '';
+  hint.style.opacity = '1';
+}
+
+function roomProducts(){
+  if (!currentRoomSlug || typeof PRODUCTS === 'undefined') return [];
+  return PRODUCTS.filter(p => Array.isArray(p.rooms) && p.rooms.includes(currentRoomSlug));
+}
+
+function renderRail(){
+  const list = roomProducts();
+  if (!list.length){
+    railList.innerHTML = `<div style="grid-column:1/-1;padding:30px 6px;font-size:12px;color:var(--ink-soft);line-height:1.8;">
+      More pieces for this room are coming soon — meanwhile, browse the full collection and style it your way.</div>`;
+    return;
+  }
+  railList.innerHTML = list.map(p => {
+    const img = tprThumb ? tprThumb((p.images||[])[0], 300) : (p.images||[])[0];
+    const price = p.salePrice || p.price;
+    return `
+    <div class="rb-item" data-id="${p.id}">
+      <div class="rb-item-badge"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
+      <div class="rb-item-img"><img src="${img}" alt="${p.name}" loading="lazy"></div>
+      <div class="rb-item-body">
+        <div class="rb-item-name">${p.name}</div>
+        <div class="rb-item-price">${price != null ? money(price) : 'Price on request'}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  railList.querySelectorAll('.rb-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const p = list.find(x => String(x.id) === el.dataset.id);
+      if (p) placeProduct(p);
+    });
+  });
+}
+
+function placeProduct(product){
+  const uid = 'rb' + Date.now() + Math.random().toString(36).slice(2,7);
+  placed.push({
+    uid,
+    product,
+    x: 30 + Math.random()*20,
+    y: 30 + Math.random()*20,
+    w: 22
+  });
+  markRailAdded();
+  renderPlaced();
+  showToast(product.name + ' added to your room');
+}
+
+function markRailAdded(){
+  const ids = new Set(placed.map(p => String(p.product.id)));
+  railList.querySelectorAll('.rb-item').forEach(el => {
+    el.classList.toggle('added', ids.has(el.dataset.id));
+  });
+}
+
+function removePlaced(uid){
+  placed = placed.filter(p => p.uid !== uid);
+  markRailAdded();
+  renderPlaced();
+}
+
+function renderPlaced(){
+  stage.querySelectorAll('.rb-placed').forEach(el => el.remove());
+  emptyNote.style.display = placed.length ? 'none' : 'flex';
+
+  placed.forEach(item => {
+    const el = document.createElement('div');
+    el.className = 'rb-placed';
+    el.dataset.uid = item.uid;
+    el.style.left = item.x + '%';
+    el.style.top = item.y + '%';
+    el.style.width = item.w + '%';
+    el.style.aspectRatio = '1/1';
+    const img = (item.product.images||[])[0];
+    el.innerHTML = `
+      <div class="rb-placed-frame"></div>
+      <img src="${img}" alt="${item.product.name}">
+      <button class="rb-placed-remove" aria-label="Remove"><svg viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+      <div class="rb-resize"></div>
+    `;
+    stage.appendChild(el);
+    wireDrag(el, item);
+    el.querySelector('.rb-placed-remove').addEventListener('click', (e) => {
+      e.stopPropagation();
+      removePlaced(item.uid);
+    });
+  });
+
+  updateTotal();
+}
+
+function wireDrag(el, item){
+  let mode = null; // 'move' | 'resize'
+  let startX, startY, startLeft, startTop, startW;
+
+  function onDown(e){
+    if (e.target.closest('.rb-placed-remove')) return;
+    const isResize = e.target.closest('.rb-resize');
+    mode = isResize ? 'resize' : 'move';
+    el.classList.add('dragging');
+    const p = pointer(e);
+    startX = p.x; startY = p.y;
+    startLeft = item.x; startTop = item.y; startW = item.w;
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+    e.preventDefault();
+  }
+
+  function pointer(e){
+    return { x: e.clientX, y: e.clientY };
+  }
+
+  function onMove(e){
+    const rect = stage.getBoundingClientRect();
+    const p = pointer(e);
+    const dxPct = ((p.x - startX) / rect.width) * 100;
+    const dyPct = ((p.y - startY) / rect.height) * 100;
+
+    if (mode === 'move'){
+      item.x = clamp(startLeft + dxPct, 0, 100 - item.w);
+      item.y = clamp(startTop + dyPct, 0, 100 - item.w);
+      el.style.left = item.x + '%';
+      el.style.top = item.y + '%';
+    } else {
+      const delta = Math.max(dxPct, dyPct);
+      item.w = clamp(startW + delta, 8, 60);
+      el.style.width = item.w + '%';
+    }
+  }
+
+  function onUp(){
+    el.classList.remove('dragging');
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onUp);
+  }
+
+  function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
+
+  el.addEventListener('pointerdown', onDown);
+}
+
+function updateTotal(){
+  const total = placed.reduce((sum, p) => sum + (Number(p.product.salePrice || p.product.price) || 0), 0);
+  totalEl.textContent = money(total);
+  addAllBtn.disabled = placed.length === 0;
+}
+
+document.getElementById('rbBack').addEventListener('click', closeRoom);
+
+document.getElementById('rbClear').addEventListener('click', () => {
+  placed = [];
+  markRailAdded();
+  renderPlaced();
+});
+
+document.getElementById('rbAddAll').addEventListener('click', () => {
+  if (!placed.length || !window.TPR) return;
+  const seen = new Set();
+  placed.forEach(p => {
+    const key = String(p.product.id);
+    if (seen.has(key)) return; // avoid double-adding the same product placed twice
+    seen.add(key);
+    window.TPR.addToCart(p.product);
+  });
+  showToast('Room added to your bag');
+});
+
+function boot(){
+  renderPicker();
+}
+
+if (typeof PRODUCTS_READY !== 'undefined'){
+  PRODUCTS_READY.then(boot);
+} else {
+  boot();
+}
+if (typeof SITE_STRUCTURE_READY !== 'undefined'){
+  SITE_STRUCTURE_READY.then(renderPicker);
+}
+</script>
+</body>
+</html>

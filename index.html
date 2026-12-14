@@ -755,6 +755,40 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
   /* Christmas card: the title is already part of the artwork, so the
      heading is kept for screen readers only */
   .cat-card.xmas .cat-card-body h3{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+  /* Ramadan: a full-width banner card across the top of the grid (artwork carries title + CTA) */
+  .cat-card.ramadan{grid-column:1/-1;aspect-ratio:1130/360;border:1px solid #c9a46a;border-radius:10px;background:#4a0d12;}
+  .cat-card-ramadan-img{display:block;width:100%;height:100%;object-fit:cover;transition:transform 1.1s cubic-bezier(.16,1,.3,1);}
+  @media (hover:hover){ .cat-card.ramadan:hover .cat-card-ramadan-img{transform:scale(1.035);} }
+  .sr-only-ram{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+
+  /* ---------- RAMADAN SEASON (date-driven: see TPR_RAMADAN in shared-ui.js) ---------- */
+  /* strip in Ramadan mode: burgundy velvet instead of evergreen, no snow */
+  .xmas-strip.is-ramadan{
+    background:
+      radial-gradient(ellipse 40% 140% at 50% 50%, rgba(214,178,106,.18), transparent 70%),
+      radial-gradient(ellipse 30% 120% at 8% 50%, rgba(120,20,30,.45), transparent 70%),
+      radial-gradient(ellipse 30% 120% at 92% 50%, rgba(120,20,30,.45), transparent 70%),
+      linear-gradient(180deg,#3b0a10 0%,#2a060a 100%);
+  }
+  .xmas-strip.is-ramadan .xs-snow{display:none;}
+  .xmas-strip.is-ramadan .xs-label{background:linear-gradient(90deg,#2a060a 70%,transparent);}
+  .xmas-strip.is-ramadan .xs-cta{background:linear-gradient(270deg,#2a060a 70%,transparent);}
+  /* crescent + twinkling stars over the hero */
+  .ram-sky{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;}
+  .ram-moon{position:absolute;top:calc(var(--xmas-strip-h,0px) + 120px);right:7%;width:74px;height:74px;color:#f3dcaa;
+    filter:drop-shadow(0 0 18px rgba(243,220,170,.55));animation:ramGlow 5s ease-in-out infinite;}
+  html[dir="rtl"] .ram-moon{right:auto;left:7%;}
+  .ram-star{position:absolute;width:10px;height:10px;color:#f6e6c4;animation:ramTwinkle 3.2s ease-in-out infinite;}
+  @keyframes ramGlow{0%,100%{opacity:.85;filter:drop-shadow(0 0 12px rgba(243,220,170,.4));}50%{opacity:1;filter:drop-shadow(0 0 26px rgba(243,220,170,.75));}}
+  @keyframes ramTwinkle{0%,100%{opacity:.2;transform:scale(.7);}50%{opacity:1;transform:scale(1);}}
+  @media (max-width:600px){ .ram-moon{width:48px;height:48px;top:calc(var(--xmas-strip-h,0px) + 150px);} .ram-star{width:7px;height:7px;} }
+  .ram-lantern{position:absolute;top:0;display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;
+    animation:ramSwing 4.5s ease-in-out infinite;}
+  .ram-lantern::before{content:'';width:1px;height:var(--len);background:linear-gradient(#c9a46a00,#c9a46a);}
+  .ram-lantern svg{width:var(--sz);height:calc(var(--sz)*1.6);filter:drop-shadow(0 0 14px rgba(255,196,96,.65));}
+  @keyframes ramSwing{0%,100%{transform:rotate(3deg);}50%{transform:rotate(-3deg);}}
+  @media (max-width:600px){ .ram-lantern{--sz:20px !important;} .ram-lantern:nth-of-type(2n){display:none;} }
+  @media (prefers-reduced-motion:reduce){ .ram-moon,.ram-star,.ram-lantern{animation:none;} }
   .cat-card.sale .cat-card-veil{
     background:linear-gradient(180deg, rgba(20,17,12,.5) 0%, rgba(20,17,12,.62) 45%, rgba(20,17,12,.86) 100%);
   }
@@ -2811,14 +2845,39 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
     var I_BALL='<span class="xs-ico red"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="10" y="2" width="4" height="3" rx=".6" fill="#d9b877"/><circle cx="12" cy="14" r="8"/><path d="M5 12.5c4 1.6 10 1.6 14 0" stroke="#d9b877" stroke-width="1" fill="none"/></svg></span>';
     var I_STAR='<span class="xs-ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c.7 6.4 5.6 11.3 12 12-6.4.7-11.3 5.6-12 12-.7-6.4-5.6-11.3-12-12C6.4 11.3 11.3 6.4 12 0z"/></svg></span>';
     function txt(k,fb){ var I=window.TPR_I18N, t=I&&I.t&&I.t(k); return (!t||t===k)?fb:t; }
+    var I_MOON='<span class="xs-ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 2.5a9.5 9.5 0 1 0 6 16.9A8 8 0 0 1 15.5 2.5z"/></svg></span>';
+    var I_LANT='<span class="xs-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M12 1v2M9 5h6l-1-2h-4zM8 5h8l1 3v9l-2 3H9l-2-3V8z"/><path d="M12 9c1.4 1.4 1.4 4.6 0 6-1.4-1.4-1.4-4.6 0-6z" fill="currentColor"/><path d="M10 20v2h4v-2"/></svg></span>';
+    var strip=track.closest('.xmas-strip');
+    function ramItem(){
+      var R=window.TPR_RAMADAN, ar=document.documentElement.lang==='ar';
+      return '<span class="xs-item">'+
+        '<span class="xs-serif">'+txt('ramStrip','Ramadan Kareem')+'</span>'+I_MOON+
+        '<span class="xs-caps">'+(R?R.countdownText():'')+'</span>'+I_LANT+
+        '<span class="xs-gold">'+txt('ramOffers','Offers of the holy month')+'</span>'+I_STAR+
+        '<span class="xs-caps">'+txt('ramCta','Shop the Ramadan Edit')+'</span>'+I_MOON+'</span>';
+    }
     function build(){
       var ar=document.documentElement.lang==='ar';
+      var R=window.TPR_RAMADAN, phase=R?R.phase():'off';
+      var xmasOn=!R||R.christmasOn();
+      if(!xmasOn && phase==='off'){ strip.style.display='none'; document.documentElement.style.setProperty('--xmas-strip-h','0px'); return; }
+      if(!xmasOn){
+        // Ramadan takes the whole strip once Christmas is over
+        strip.classList.add('is-ramadan'); strip.href='category.html?cat=ramadan';
+        strip.setAttribute('aria-label','Ramadan Kareem - shop the Ramadan collection');
+        var lb=strip.querySelector('.xs-label'); if(lb) lb.innerHTML=I_MOON.replace('xs-ico','xs-ico" style="width:18px;height:18px')+'<b>'+txt('ramStrip','Ramadan Kareem')+'</b> 1448';
+        var ct=strip.querySelector('.xs-cta-txt'); if(ct){ ct.setAttribute('data-i18n','ramCta'); ct.textContent=txt('ramCta','Shop the Ramadan Edit'); }
+        var r1='<span class="xs-run">'+ramItem()+ramItem()+ramItem()+'</span>';
+        track.innerHTML=r1+r1; return;
+      }
       var item='<span class="xs-item">'+
         '<span class="xs-serif">'+txt('xmasStripTitle','Christmas at The Pink Room')+'</span>'+I_FLAKE+
         '<span class="xs-caps">'+txt('xmasStripCta2','Discover the Holiday Edit')+'</span>'+I_BALL+
         '<span class="xs-gold">'+(ar?'\u0647\u062f\u0627\u064a\u0627 \u0645\u063a\u0644\u0651\u0641\u0629 \u0628\u0627\u0644\u0630\u0647\u0628':'Gifts wrapped in gold')+'</span>'+I_STAR+
         '<span class="xs-caps">'+txt('xmasEyebrow',"The Season's Edit \u00b7 Now Open")+'</span>'+I_FLAKE+'</span>';
-      var run='<span class="xs-run">'+item+item+item+'</span>';
+      // Christmas season with Ramadan coming: alternate the two messages
+      var ram=(phase!=='off')?ramItem():item;
+      var run='<span class="xs-run">'+item+ram+item+ram+'</span>';
       track.innerHTML=run+run;   // two identical halves: the -50% keyframe loops seamlessly
     }
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(build,0); }); else build();
@@ -2870,6 +2929,7 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
            controlslist="nodownload noplaybackrate noremoteplayback nofullscreen">
     </video>
     <div class="video-hero-overlay"></div>
+    <div class="ram-sky" id="ramSky" aria-hidden="true" hidden></div>
     <div class="video-hero-content">
       <h1 class="video-hero-title" id="heroTitle" data-i18n="heroTitle">The Art of Fine Living</h1>
       <p class="video-hero-sub" id="heroSub" data-i18n="heroSub">Curated Elegance For Every Home</p>
@@ -2994,6 +3054,10 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
     <p class="cats-sub" data-i18n="catsSub">Curated pieces for every corner of your home.</p>
 
     <div class="cats-grid">
+      <a class="cat-card ramadan" href="category.html?cat=ramadan" aria-label="Ramadan Kareem">
+        <img class="cat-card-ramadan-img" src="categ photos/ramadan-banner.webp" alt="" width="1130" height="360" loading="lazy" decoding="async">
+        <h3 class="sr-only-ram" data-i18n="catRamadan">Ramadan Kareem</h3>
+      </a>
       <a class="cat-card xmas" href="category.html?cat=christmas-decor" aria-label="Christmas Decor">
         <div class="cat-card-img" style="background-image:url('categ photos/christmas-decor.webp')"></div>
         <div class="cat-card-veil"></div>
