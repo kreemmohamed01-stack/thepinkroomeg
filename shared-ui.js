@@ -197,10 +197,7 @@ window.tprFromLabel = function(){ return document.documentElement.lang === 'ar' 
         <button class="tpr-icon" id="tprMenuBtn" aria-label="Menu">${ICONS.menu}</button>
         <button class="tpr-lang" id="tprLangBtn" aria-label="Switch language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><line x1="3.2" y1="9" x2="20.8" y2="9"/><line x1="3.2" y1="15" x2="20.8" y2="15"/></svg><span id="tprLangLabel">ENG</span></button>
         <nav class="tpr-desknav">
-          <a href="category.html?cat=ramadan" class="tpr-menu-xmas tpr-menu-ramadan">
-          <span class="tpr-menu-xmas-txt"><b>${t('ramadan')}</b><em>${t('shopTheCollection')} <i>&rsaquo;</i></em></span>
-        </a>
-        <a href="category.html?cat=all">${t('shopAll')}</a>
+          <a href="category.html?cat=all">${t('shopAll')}</a>
           <a href="category.html?cat=paintings">${t('paintings')}</a>
           <a href="category.html?cat=lighting">${t('lighting')}</a>
           <a href="category.html?cat=furniture">${t('furniture')}</a>
@@ -240,6 +237,9 @@ window.tprFromLabel = function(){ return document.documentElement.lang === 'ar' 
         <a href="index.html">${t('home')}</a>
         <a href="category.html?cat=christmas-decor" class="tpr-menu-xmas">
           <span class="tpr-menu-xmas-txt"><b>${t('christmas')}</b><em>${t('shopTheCollection')} <i>&rsaquo;</i></em></span>
+        </a>
+        <a href="category.html?cat=ramadan" class="tpr-menu-xmas tpr-menu-ramadan">
+          <span class="tpr-menu-xmas-txt"><b>${t('ramadan')}</b><em>${t('shopTheCollection')} <i>&rsaquo;</i></em></span>
         </a>
         <a href="category.html?cat=all">${t('shopAll')}</a>
         <a href="category.html?cat=paintings">${t('paintings')}</a>
