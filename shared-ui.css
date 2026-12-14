@@ -206,6 +206,46 @@
 }
 .tpr-menu-nav a.tpr-menu-ramadan:hover{padding-left:0;}
 .tpr-menu-nav a.tpr-menu-ramadan img{display:block;width:100%;height:auto;}
+/* Seasonal menu cards come alive while the menu is open:
+   a gold light sweep, a breathing glow, twinkling sparkles and a slow zoom */
+.tpr-menu-nav a.tpr-menu-xmas, .tpr-menu-nav a.tpr-menu-ramadan{position:relative;isolation:isolate;}
+.tpr-menu-nav a.tpr-menu-xmas::after, .tpr-menu-nav a.tpr-menu-ramadan::after{
+  content:'';position:absolute;top:0;bottom:0;left:-60%;width:45%;z-index:2;pointer-events:none;
+  background:linear-gradient(105deg,transparent,rgba(255,236,190,.38) 50%,transparent);transform:skewX(-18deg);
+}
+.tpr-menu-nav a.tpr-menu-xmas::before, .tpr-menu-nav a.tpr-menu-ramadan::before{
+  content:'';position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;
+  background:
+    radial-gradient(1.6px 1.6px at 18% 28%,#fff6dc 60%,transparent 62%),
+    radial-gradient(1.2px 1.2px at 42% 70%,#ffe9b0 60%,transparent 62%),
+    radial-gradient(1.8px 1.8px at 67% 22%,#fff6dc 60%,transparent 62%),
+    radial-gradient(1.2px 1.2px at 86% 64%,#ffe9b0 60%,transparent 62%),
+    radial-gradient(1.4px 1.4px at 30% 85%,#fff6dc 60%,transparent 62%);
+}
+.tpr-menu.open .tpr-menu-nav a.tpr-menu-xmas::after,
+.tpr-menu.open .tpr-menu-nav a.tpr-menu-ramadan::after{animation:tprCardSweep 4.2s ease-in-out 1s infinite;}
+.tpr-menu.open .tpr-menu-nav a.tpr-menu-ramadan::after{animation-delay:3.1s;}
+.tpr-menu.open .tpr-menu-nav a.tpr-menu-xmas::before,
+.tpr-menu.open .tpr-menu-nav a.tpr-menu-ramadan::before{animation:tprCardTwinkle 2.6s ease-in-out infinite;}
+.tpr-menu.open .tpr-menu-nav a.tpr-menu-ramadan::before{animation-delay:1.3s;}
+.tpr-menu.open .tpr-menu-nav a.tpr-menu-xmas,
+.tpr-menu.open .tpr-menu-nav a.tpr-menu-ramadan{animation:tprCardGlow 3.6s ease-in-out infinite;}
+.tpr-menu.open .tpr-menu-nav a.tpr-menu-ramadan{animation-delay:1.8s;}
+.tpr-menu.open .tpr-menu-nav a.tpr-menu-ramadan img{animation:tprCardZoom 12s ease-in-out infinite alternate;}
+.tpr-menu.open .tpr-menu-xmas-txt b{animation:tprCardText 3.6s ease-in-out infinite;}
+@keyframes tprCardSweep{0%{left:-60%;}45%,100%{left:130%;}}
+@keyframes tprCardTwinkle{0%,100%{opacity:0;}50%{opacity:1;}}
+@keyframes tprCardGlow{
+  0%,100%{box-shadow:0 10px 26px rgba(0,0,0,.35), 0 0 0 rgba(233,204,147,0), inset 0 0 0 1px rgba(255,220,160,.18);}
+  50%{box-shadow:0 10px 26px rgba(0,0,0,.35), 0 0 22px rgba(233,204,147,.45), inset 0 0 0 1px rgba(255,220,160,.4);}
+}
+@keyframes tprCardZoom{from{transform:scale(1);}to{transform:scale(1.07);}}
+@keyframes tprCardText{0%,100%{text-shadow:0 2px 10px rgba(40,0,6,.55);}50%{text-shadow:0 2px 10px rgba(40,0,6,.55),0 0 18px rgba(255,221,150,.6);}}
+@media (prefers-reduced-motion:reduce){
+  .tpr-menu-nav a.tpr-menu-xmas, .tpr-menu-nav a.tpr-menu-ramadan, .tpr-menu-nav a.tpr-menu-ramadan img,
+  .tpr-menu-nav a.tpr-menu-xmas::after, .tpr-menu-nav a.tpr-menu-ramadan::after,
+  .tpr-menu-nav a.tpr-menu-xmas::before, .tpr-menu-nav a.tpr-menu-ramadan::before, .tpr-menu-xmas-txt b{animation:none !important;}
+}
 .tpr-menu.open .tpr-menu-nav a:nth-child(12){transition-delay:0.63s;}
 .tpr-menu.open .tpr-menu-nav a:nth-child(13){transition-delay:0.68s;}
 .tpr-menu-label, .tpr-menu-rooms{
