@@ -238,8 +238,8 @@ window.tprFromLabel = function(){ return document.documentElement.lang === 'ar' 
         <a href="category.html?cat=christmas-decor" class="tpr-menu-xmas">
           <span class="tpr-menu-xmas-txt"><b>${t('christmas')}</b><em>${t('shopTheCollection')} <i>&rsaquo;</i></em></span>
         </a>
-        <a href="category.html?cat=ramadan" class="tpr-menu-xmas tpr-menu-ramadan">
-          <span class="tpr-menu-xmas-txt"><b>${t('ramadan')}</b><em>${t('shopTheCollection')} <i>&rsaquo;</i></em></span>
+        <a href="category.html?cat=ramadan" class="tpr-menu-ramadan" aria-label="${t('ramadan')}">
+          <img src="categ photos/ramadan-banner2.webp" alt="" width="932" height="260" decoding="async">
         </a>
         <a href="category.html?cat=all">${t('shopAll')}</a>
         <a href="category.html?cat=paintings">${t('paintings')}</a>
