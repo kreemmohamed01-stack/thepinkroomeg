@@ -111,9 +111,9 @@ const CATEGORIES = {
     subcategories: []
   },
   'ramadan': {
-    name: 'Ramadan Kareem',
+    name: 'Ramadan Decor',
     description: 'Lanterns, crescents and warm golden pieces to welcome the holy month at home.',
-    hero: 'categ photos/ramadan-decor.webp',
+    hero: 'categ photos/ramadan-decor-v2.webp',
     subcategories: []
   }
 };

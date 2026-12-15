@@ -27,7 +27,7 @@
   const DICT = {
     en: {
       shopAll: 'SHOP ALL', paintings: 'PAINTINGS', lighting: 'LIGHTING', furniture: 'FURNITURE',
-      home: 'Home', accessories: 'Accessories', wallArt: 'WallArt', plants: 'Artificial Plants', christmas: 'Christmas Decor', ramadan: 'Ramadan Kareem', specialCollection: '— Special Collection —', shopTheCollection: 'Shop the Collection', sale: 'Sale', contact: 'Contact',
+      home: 'Home', accessories: 'Accessories', wallArt: 'WallArt', plants: 'Artificial Plants', christmas: 'Christmas Decor', ramadan: 'Ramadan Decor', specialCollection: '— Special Collection —', shopTheCollection: 'Shop the Collection', sale: 'Sale', contact: 'Contact',
       shopByRoom: 'SHOP BY ROOM', currency: 'CURRENCY', language: 'LANGUAGE',
       yourBag: 'YOUR BAG', shoppingBag: 'Shopping Bag', subtotal: 'Subtotal', checkout: 'CHECK OUT',
       taxNote: 'Prices include VAT.',
@@ -98,7 +98,7 @@
       offerBtn: 'SHOP THE OFFER', offerEnds: 'OFFER ENDS SOON',
       catsEyebrow: 'EXPLORE OUR RANGE', catsTitle: 'Shop by Category', catsSub: 'Curated pieces for every corner of your home.',
       catPaintings: 'Paintings', catAccessories: 'Accessories', catLighting: 'Lighting', catFurniture: 'Furniture',
-      catWallArt: 'WallArt', catPlants: 'Artificial Plants', catChristmas: 'Christmas Decor', catRamadan: 'Ramadan Kareem', ramEyebrow: 'The Ramadan Collection', ramStrip: 'Ramadan Kareem', ramCta: 'Shop the Ramadan Edit', ramDaysTo: '{n} days to Ramadan', ramDayTo: '1 day to Ramadan', ramToday: 'Ramadan begins today', ramDuring: 'Ramadan Kareem · {n} days to Eid', ramEid: 'Eid Mubarak', ramOffers: 'Offers of the holy month', xmasEyebrow: "The Season's Edit · Now Open", xmasTitle: 'The Christmas Collection', xmasSub: 'Handpicked festive pieces to dress your home in warmth and light', xmasCta: 'Discover the Collection', xmasStripCta: 'Now Open — Discover', xmasStripTitle: 'Christmas at The Pink Room', xmasStripCta2: 'Discover the Holiday Edit', catSale: 'Sale',
+      catWallArt: 'WallArt', catPlants: 'Artificial Plants', catChristmas: 'Christmas Decor', catRamadan: 'Ramadan Decor', ramEyebrow: 'The Ramadan Collection', ramStrip: 'Ramadan Kareem', ramCta: 'Shop the Ramadan Edit', ramDaysTo: '{n} days to Ramadan', ramDayTo: '1 day to Ramadan', ramToday: 'Ramadan begins today', ramDuring: 'Ramadan Kareem · {n} days to Eid', ramEid: 'Eid Mubarak', ramOffers: 'Offers of the holy month', xmasEyebrow: "The Season's Edit · Now Open", xmasTitle: 'The Christmas Collection', xmasSub: 'Handpicked festive pieces to dress your home in warmth and light', xmasCta: 'Discover the Collection', xmasStripCta: 'Now Open — Discover', xmasStripTitle: 'Christmas at The Pink Room', xmasStripCta2: 'Discover the Holiday Edit', catSale: 'Sale',
       catCta: 'Explore Collection', catSaleNote: 'Selected pieces, limited prices.', catSaleCta: 'Shop Now',
       viewAllProducts: 'VIEW ALL PRODUCTS',
       tsTagline: 'TOP SELLERS', tsDesc: 'Handpicked favorites that bring beauty, elegance, and character to every space.',
@@ -289,7 +289,7 @@
     },
     ar: {
       shopAll: 'تسوقي الكل', paintings: 'لوحات', lighting: 'إضاءة', furniture: 'أثاث',
-      home: 'الرئيسية', accessories: 'إكسسوارات', wallArt: 'لوحات حائط', plants: 'نباتات', christmas: 'ديكور الكريسماس', ramadan: 'رمضان كريم', specialCollection: '— مجموعة خاصة —', shopTheCollection: 'تسوّق المجموعة', sale: 'تخفيضات', contact: 'تواصل معنا',
+      home: 'الرئيسية', accessories: 'إكسسوارات', wallArt: 'لوحات حائط', plants: 'نباتات', christmas: 'ديكور الكريسماس', ramadan: 'ديكور رمضان', specialCollection: '— مجموعة خاصة —', shopTheCollection: 'تسوّق المجموعة', sale: 'تخفيضات', contact: 'تواصل معنا',
       shopByRoom: 'تسوقي حسب الغرفة', currency: 'العملة', language: 'اللغة',
       yourBag: 'حقيبتك', shoppingBag: 'حقيبة التسوق', subtotal: 'الإجمالي الفرعي', checkout: 'إتمام الشراء',
       taxNote: 'الأسعار شاملة الضريبة.',
@@ -361,7 +361,7 @@
       offerBtn: 'تسوقي العرض', offerEnds: 'العرض لفترة محدودة',
       catsEyebrow: 'اكتشفي مجموعتنا', catsTitle: 'تسوقي حسب الفئة', catsSub: 'قطع مختارة بعناية لكل ركن في بيتك.',
       catPaintings: 'لوحات', catAccessories: 'إكسسوارات', catLighting: 'إضاءة', catFurniture: 'أثاث',
-      catWallArt: 'لوحات حائط', catPlants: 'نباتات صناعية', catChristmas: 'ديكور الكريسماس', catRamadan: 'رمضان كريم', ramEyebrow: 'مجموعة رمضان', ramStrip: 'رمضان كريم', ramCta: 'تسوّق مجموعة رمضان', ramDaysTo: 'فاضل {n} يوم على رمضان', ramDayTo: 'فاضل يوم على رمضان', ramToday: 'رمضان يبدأ النهارده', ramDuring: 'رمضان كريم · فاضل {n} يوم على العيد', ramEid: 'عيد مبارك', ramOffers: 'عروض الشهر الكريم', xmasEyebrow: 'تشكيلة الموسم · متاحة الآن', xmasTitle: 'مجموعة الكريسماس', xmasSub: 'قطع مختارة بعناية تملأ بيتك دفئًا ونورًا في الأعياد', xmasCta: 'اكتشف المجموعة', xmasStripCta: 'متاحة الآن — اكتشف', xmasStripTitle: 'الكريسماس في ذا بينك روم', xmasStripCta2: 'اكتشف مجموعة الأعياد', catSale: 'تخفيضات',
+      catWallArt: 'لوحات حائط', catPlants: 'نباتات صناعية', catChristmas: 'ديكور الكريسماس', catRamadan: 'ديكور رمضان', ramEyebrow: 'مجموعة رمضان', ramStrip: 'رمضان كريم', ramCta: 'تسوّق مجموعة رمضان', ramDaysTo: 'فاضل {n} يوم على رمضان', ramDayTo: 'فاضل يوم على رمضان', ramToday: 'رمضان يبدأ النهارده', ramDuring: 'رمضان كريم · فاضل {n} يوم على العيد', ramEid: 'عيد مبارك', ramOffers: 'عروض الشهر الكريم', xmasEyebrow: 'تشكيلة الموسم · متاحة الآن', xmasTitle: 'مجموعة الكريسماس', xmasSub: 'قطع مختارة بعناية تملأ بيتك دفئًا ونورًا في الأعياد', xmasCta: 'اكتشف المجموعة', xmasStripCta: 'متاحة الآن — اكتشف', xmasStripTitle: 'الكريسماس في ذا بينك روم', xmasStripCta2: 'اكتشف مجموعة الأعياد', catSale: 'تخفيضات',
       catCta: 'اكتشفي المجموعة', catSaleNote: 'قطع مختارة، أسعار محدودة.', catSaleCta: 'تسوقي الآن',
       viewAllProducts: 'عرض كل المنتجات',
       tsTagline: 'الأكثر مبيعاً', tsDesc: 'مفضلات مختارة بعناية تضيف جمالاً وأناقة وطابعاً مميزاً لكل مساحة.',

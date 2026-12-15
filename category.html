@@ -81,7 +81,7 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap"></noscript>
-<link rel="stylesheet" href="shared-ui.css?v=ram6">
+<link rel="stylesheet" href="shared-ui.css?v=ram7">
 <style>
   :root{
     --cream:#f5f0e8;
@@ -173,7 +173,40 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
   .cat-head.is-ramadan .crumb, .cat-head.is-ramadan .crumb a, .cat-head.is-ramadan .tpr-back{color:#7a5f40;}
   .cat-head.is-ramadan .crumb .current{color:#a87b3c;}
   .cat-head.is-ramadan .cat-head-img{background-position:center 40%;}
-  .cs-card.is-ramadan{background:#3a2612 url('categ photos/ramadan-decor.webp') center 30%/cover no-repeat;}
+  /* ---- Ramadan header: luxury motion ---- */
+  .cat-head.is-ramadan{overflow:hidden;position:relative;}
+  .cat-head.is-ramadan .cat-head-text{position:relative;z-index:2;}
+  .cat-head.is-ramadan .cat-head-img{position:relative;overflow:hidden;animation:ramImgIn 2.4s cubic-bezier(.16,1,.3,1) both, ramKen 18s ease-in-out 2.4s infinite alternate;}
+  .cat-head.is-ramadan .cat-head-img::after{content:'';position:absolute;top:0;bottom:0;left:-70%;width:50%;pointer-events:none;
+    background:linear-gradient(105deg,transparent,rgba(255,240,205,.45) 50%,transparent);transform:skewX(-18deg);animation:ramSweep 6s ease-in-out 2.6s infinite;}
+  .cat-head.is-ramadan .cat-head-text > *{animation:ramRise 1.2s cubic-bezier(.16,1,.3,1) both;}
+  .cat-head.is-ramadan .cat-head-text > :nth-child(1){animation-delay:.15s;}
+  .cat-head.is-ramadan .cat-head-text > :nth-child(2){animation-delay:.3s;}
+  .cat-head.is-ramadan .cat-eyebrow{animation-delay:.45s !important;}
+  .cat-head.is-ramadan .cat-title{animation:ramTitle 1.8s cubic-bezier(.16,1,.3,1) .6s both !important;
+    background:linear-gradient(100deg,#4a2e14 0%,#4a2e14 40%,#c99a52 50%,#4a2e14 60%,#4a2e14 100%);background-size:250% 100%;
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+  .cat-head.is-ramadan.ram-ready .cat-title{animation:ramTitle 1.8s cubic-bezier(.16,1,.3,1) .6s both, ramFoil 7s ease-in-out 2.6s infinite !important;}
+  .cat-head.is-ramadan .cat-title::after{content:'';display:block;height:1px;margin-top:16px;width:0;
+    background:linear-gradient(90deg,#c99a52,rgba(201,154,82,0));animation:ramLine 1.6s cubic-bezier(.16,1,.3,1) 1.4s forwards;}
+  .cat-head.is-ramadan .cat-desc{animation-delay:1s !important;}
+  .ram-motes{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;}
+  .ram-motes i{position:absolute;bottom:-10px;width:var(--s);height:var(--s);border-radius:50%;
+    background:radial-gradient(circle,#fff3cf,#e2b45e 55%,rgba(226,180,94,0) 72%);opacity:0;
+    animation:ramMote var(--d) linear var(--dl) infinite;}
+  @keyframes ramImgIn{from{opacity:0;transform:scale(1.12);filter:blur(6px) brightness(1.2);}to{opacity:1;transform:scale(1);filter:none;}}
+  @keyframes ramKen{from{transform:scale(1);}to{transform:scale(1.06) translateY(-1%);}}
+  @keyframes ramSweep{0%{left:-70%;}40%,100%{left:140%;}}
+  @keyframes ramRise{from{opacity:0;transform:translateY(22px);}to{opacity:1;transform:none;}}
+  @keyframes ramTitle{from{opacity:0;letter-spacing:12px;transform:translateY(16px);filter:blur(4px);}to{opacity:1;letter-spacing:1px;transform:none;filter:none;}}
+  @keyframes ramFoil{0%,100%{background-position:100% 0;}50%{background-position:0 0;}}
+  @keyframes ramLine{to{width:140px;}}
+  @keyframes ramMote{0%{opacity:0;transform:translate(0,0);}15%{opacity:.9;}85%{opacity:.6;}100%{opacity:0;transform:translate(var(--x),-340px);}}
+  @media (prefers-reduced-motion:reduce){
+    .cat-head.is-ramadan *, .cat-head.is-ramadan .cat-head-img, .cat-head.is-ramadan .cat-head-img::after{animation:none !important;}
+    .cat-head.is-ramadan .cat-title::after{width:140px;} .ram-motes{display:none;}
+  }
+  .cs-card.is-ramadan{background:#3a2612 url('categ photos/ramadan-decor-v2.webp') center 30%/cover no-repeat;}
   .cs-card.is-ramadan::before{background:radial-gradient(ellipse 60% 70% at 50% 50%, rgba(45,28,12,.78), rgba(45,28,12,.4) 85%);}
   @media (max-width:640px){ .cat-head.is-xmas{min-height:0;} .cat-head.is-xmas .cat-head-text{padding:22px 18px 30px;} }
 
@@ -826,9 +859,9 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
   </a>
 
 <script src="analytics.js"></script>
-<script src="catalog.js?v=ram6"></script>
-<script src="i18n.js?v=ram6"></script>
-<script src="shared-ui.js?v=ram6"></script>
+<script src="catalog.js?v=ram7"></script>
+<script src="i18n.js?v=ram7"></script>
+<script src="shared-ui.js?v=ram7"></script>
 <script>
 if (window.TPR_I18N) window.TPR_I18N.applyStaticTranslations();
 const t = window.TPR_I18N ? window.TPR_I18N.t : function(k){ return k; };
@@ -928,7 +961,18 @@ document.getElementById('catHeroImg').style.backgroundImage = `url('${category.h
 // Christmas: the whole header becomes the festive red banner (same art as the menu card)
 if (catSlug === 'christmas-decor') document.querySelector('.cat-head').classList.add('is-xmas');
 if (catSlug === 'ramadan') {
-  document.querySelector('.cat-head').classList.add('is-ramadan');
+  const rh = document.querySelector('.cat-head');
+  rh.classList.add('is-ramadan');
+  setTimeout(() => rh.classList.add('ram-ready'), 2600);
+  // drifting golden dust motes
+  const motes = document.createElement('div'); motes.className = 'ram-motes'; motes.setAttribute('aria-hidden', 'true');
+  const n = window.innerWidth < 640 ? 9 : 16;
+  for (let i = 0; i < n; i++) {
+    const m = document.createElement('i');
+    m.style.cssText = `left:${Math.random()*100}%;--s:${3+Math.random()*5}px;--d:${7+Math.random()*7}s;--dl:${-Math.random()*12}s;--x:${(Math.random()*60-30).toFixed(0)}px`;
+    motes.appendChild(m);
+  }
+  rh.appendChild(motes);
   document.querySelector('.cs-card').classList.add('is-ramadan');
   const ce = document.querySelector('[data-i18n="csEyebrow"]'); if (ce) { ce.setAttribute('data-i18n','csRamEyebrow'); ce.textContent = t('csRamEyebrow'); }
   const cs2 = document.querySelector('[data-i18n="csSub"]'); if (cs2) { cs2.setAttribute('data-i18n','csRamSub'); cs2.textContent = t('csRamSub'); }
