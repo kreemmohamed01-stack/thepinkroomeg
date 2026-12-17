@@ -635,17 +635,19 @@ async function experienceReview(req, res) {
     }
     throw e;
   }
-  // Shop inbox: stars + comment + the code, right away (best effort)
-  const rs = await notifyShopReview({ orderId: o.id, name: o.customer_name, email: o.customer_email, phone: o.customer_phone, rating: r, comment: text, code, pct: REWARD_PCT, days: REWARD_DAYS }).catch(e => ({ ok: false, error: e.message }));
-  if (!rs.ok) console.error('[orders] shop review email failed:', rs.error);
-  // Email the code too, so it is not lost if they close the tab. Best effort:
-  // a mail failure never undoes the review or the coupon.
-  if (code && o.customer_email) {
-    const proto = req.headers['x-forwarded-proto'] || 'https';
-    const host = req.headers['x-forwarded-host'] || req.headers.host;
-    const r2 = await sendRewardEmail(o.customer_email, o.customer_name, code, REWARD_PCT, REWARD_DAYS, host ? `${proto}://${host}` : '').catch(e => ({ ok: false, error: e.message }));
-    if (!r2.ok) console.error('[orders] reward email failed:', r2.error);
-  }
+  // Two emails, sent together (best effort — a mail failure never undoes the
+  // review or the coupon): the customer gets their code, the shop gets the
+  // review with a button that opens the dashboard to approve it.
+  const proto = req.headers['x-forwarded-proto'] || 'https';
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  const base = host ? `${proto}://${host}` : '';
+  const fail = e => ({ ok: false, error: e && e.message });
+  const [toShop, toCustomer] = await Promise.all([
+    notifyShopReview({ orderId: o.id, name: o.customer_name, email: o.customer_email, phone: o.customer_phone, rating: r, comment: text, code, pct: REWARD_PCT, days: REWARD_DAYS, dashboardUrl: base ? base + '/dashboard-reviews' : '' }).catch(fail),
+    (code && o.customer_email) ? sendRewardEmail(o.customer_email, o.customer_name, code, REWARD_PCT, REWARD_DAYS, base).catch(fail) : Promise.resolve({ ok: true, skipped: true })
+  ]);
+  if (!toShop.ok) console.error('[orders] shop review email failed:', toShop.error);
+  if (!toCustomer.ok) console.error('[orders] reward email failed:', toCustomer.error);
   return res.status(200).json({ ok: true, code, pct: REWARD_PCT, days: REWARD_DAYS, rewarded });
 }
 

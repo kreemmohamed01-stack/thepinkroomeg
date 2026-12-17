@@ -438,7 +438,8 @@ async function notifyShopReview(info) {
             <p style="margin:12px 0 0"><b>Order:</b> ${escapeHtml(info.orderId)}<br><b>Customer:</b> ${escapeHtml(info.name || '-')}${info.email ? ' · ' + escapeHtml(info.email) : ''}${info.phone ? ' · ' + escapeHtml(info.phone) : ''}</p>
             ${info.comment ? `<p style="margin:14px 0;padding:12px 14px;background:#efe6d8;border-radius:4px">${escapeHtml(info.comment)}</p>` : ''}
             <p style="margin:14px 0 0"><b>Reward code issued:</b> ${info.code ? `<span style="font-family:'Courier New',monospace;font-size:18px;letter-spacing:3px;background:#efe6d8;padding:3px 10px;border-radius:3px">${escapeHtml(info.code)}</span> (${info.pct}% · ${info.days} days · single use)` : 'none (this customer already got one)'}</p>
-            <p style="margin:16px 0 0;font-size:12px;color:#8b8173">The review stays hidden on the site until you approve it in the dashboard (Reviews → Order experience).</p>
+            <p style="margin:16px 0 0;font-size:12px;color:#8b8173">The review stays hidden on the site until you approve it.</p>
+            ${info.dashboardUrl ? `<p style="margin:18px 0 0;text-align:center"><a href="${info.dashboardUrl}" style="display:inline-block;padding:13px 28px;background:#1c1a17;color:#fff;text-decoration:none;font-size:12px;letter-spacing:2px">OPEN DASHBOARD &middot; APPROVE</a></p><p style="margin:8px 0 0;text-align:center;font-size:11px;color:#8b8173">Reviews &rarr; Order experience &rarr; Approve</p>` : ''}
           </div>
         </div>
       </div>`
