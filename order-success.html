@@ -422,8 +422,9 @@ if (!order){
     location.href = 'receipt.html?order=' + encodeURIComponent(order.id) + '&action=download';
   });
   /* ---------- rate -> unlock promo code ---------- */
+  const REWARD_KEY = 'tpr_reward_' + order.id;
   const rwHost = document.createElement('div');
-  h.className = 'rw';
+  rwHost.className = 'rw';
   sucWrap.appendChild(rwHost);
   const $r = (h, k) => h.querySelector('[data-rw="' + k + '"]');
   const rwHosts = [rwHost];
