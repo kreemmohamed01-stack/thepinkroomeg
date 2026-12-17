@@ -40,6 +40,15 @@
   .rv-kind button.active{background:var(--ink);color:#fff;}
   .rv-code{font-size:11px;color:var(--ink-soft);margin:-4px 0 10px;}
   .rv-code b{letter-spacing:1.5px;color:var(--ink);}
+  .rv-code .tag{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:20px;font-size:10px;letter-spacing:1px;font-weight:600;}
+  .rv-code .tag.used{background:#e3efe2;color:#2f6b34;} .rv-code .tag.open{background:#efe6d8;color:#6b5a3a;} .rv-code .tag.exp{background:#f1e0e0;color:#8a3a3a;}
+  .rw-stats{display:none;margin:0 0 20px;}
+  .rw-stats h2{font-size:12px;letter-spacing:2px;font-weight:600;margin:0 0 10px;color:var(--ink);}
+  .rw-stats .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+  .rw-stat{background:#fff;border:1px solid #e4dccd;border-radius:6px;padding:14px 16px;}
+  .rw-stat b{display:block;font-size:24px;font-weight:600;color:var(--ink);line-height:1.1;}
+  .rw-stat span{display:block;margin-top:6px;font-size:10.5px;letter-spacing:1.2px;color:#8b8173;text-transform:uppercase;}
+  .rw-verdict{margin-top:10px;padding:12px 16px;border-radius:6px;font-size:13px;line-height:1.7;background:#efe6d8;color:#3a362f;}
 </style>
 </head>
 <body>
@@ -61,6 +70,8 @@
           <button class="active" data-kind="">PRODUCT REVIEWS</button>
           <button data-kind="experience">ORDER EXPERIENCE <small>(from the thank-you page)</small></button>
         </div>
+
+        <div class="rw-stats" id="rwStats"></div>
 
         <div class="rv-tabs">
           <button class="rv-tab active" data-status="pending">PENDING <span class="n" id="cntPending"></span></button>
@@ -88,11 +99,37 @@ const kq = () => currentKind ? '&kind=' + currentKind : '';
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.5l3 6.5 7 1-5 5 1.2 7-6.2-3.5-6.2 3.5 1.2-7-5-5 7-1z"/></svg>';
 function stars(n){ let h=''; for(let i=1;i<=5;i++) h += STAR.replace('<svg', `<svg class="${i<=n?'filled':''}"`); return h; }
 
+function rewardTag(w){
+  if (!w) return '';
+  if (w.used) return `<span class="tag used">USED &middot; order ${escHtml(w.usedOrderId)} &middot; EGP ${Number(w.usedTotal).toLocaleString()}</span>`;
+  if (w.expired) return '<span class="tag exp">EXPIRED &middot; not used</span>';
+  return '<span class="tag open">NOT USED YET</span>';
+}
+function renderStats(st){
+  const box = $('rwStats');
+  if (currentKind !== 'experience' || !st){ box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  const eg = n => 'EGP ' + Number(n).toLocaleString();
+  const net = st.revenue - st.discount;
+  let verdict;
+  if (!st.issued) verdict = 'No reward codes issued yet.';
+  else if (!st.used) verdict = `${st.issued} code(s) issued so far, none used yet. Give it some time: codes last 30 days.`;
+  else verdict = `${st.used} of ${st.issued} customers (${st.useRate}%) came back and ordered again with their code. Those repeat orders brought ${eg(st.revenue)}, and the discount given was ${eg(st.discount)}, so the codes earned about ${eg(net)} in sales that would not exist without them.`;
+  box.innerHTML = `<h2>REVIEW REWARD &mdash; IS IT WORKING?</h2>
+    <div class="grid">
+      <div class="rw-stat"><b>${st.issued}</b><span>Codes issued</span></div>
+      <div class="rw-stat"><b>${st.used}</b><span>Used (came back)</span></div>
+      <div class="rw-stat"><b>${st.useRate}%</b><span>Use rate</span></div>
+      <div class="rw-stat"><b>${eg(st.revenue)}</b><span>Sales from codes</span></div>
+      <div class="rw-stat"><b>${eg(st.discount)}</b><span>Discount given</span></div>
+    </div>
+    <div class="rw-verdict">${verdict}</div>`;
+}
 function reviewCard(r){
   return `<div class="rv-card" data-id="${r.id}">
     <div class="rv-card-head"><b>${escHtml(r.name)}</b><span>${fmtDate(r.createdAt)}</span></div>
     <p class="rv-card-product">${escHtml(r.productName || r.productId)}</p>
-    ${r.couponCode ? `<p class="rv-code">Reward code: <b>${escHtml(r.couponCode)}</b></p>` : ''}
+    ${r.couponCode ? `<p class="rv-code">Reward code: <b>${escHtml(r.couponCode)}</b>${rewardTag(r.reward)}</p>` : ''}
     <div class="rv-stars">${stars(r.rating)}</div>
     ${r.title ? `<p class="rv-card-title">${escHtml(r.title)}</p>` : ''}
     <p class="rv-card-body">${escHtml(r.body)}</p>
@@ -113,6 +150,7 @@ async function load(){
     const d = await r.json();
     if (!d.ok) throw new Error(d.error || 'Could not load reviews.');
 
+    renderStats(d.stats);
     $('cntPending').textContent = d.counts.pending;
     $('cntApproved').textContent = d.counts.approved;
     $('cntRejected').textContent = d.counts.rejected;

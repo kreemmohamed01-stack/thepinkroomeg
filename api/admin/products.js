@@ -149,12 +149,44 @@ async function listExperienceReviews(req, res) {
   const counts = await sql`SELECT status, count(*)::int AS n FROM experience_reviews GROUP BY status`;
   const countMap = { pending: 0, approved: 0, rejected: 0 };
   counts.forEach(c => { countMap[c.status] = c.n; });
+
+  /* Did the reward code bring a second order? Every issued code (whatever the
+     review's moderation status) is matched against orders that used it. A
+     cancelled / failed order does not count as a win. */
+  const issued = await sql`
+    SELECT er.coupon_code, er.order_id AS source_order, c.expires_at, c.active,
+           u.id AS used_order, u.pricing AS used_pricing, u.created_at AS used_at,
+           u.order_status, u.payment_status
+    FROM experience_reviews er
+    LEFT JOIN coupons c ON upper(c.code) = upper(er.coupon_code)
+    LEFT JOIN orders u ON upper(u.promo->>'code') = upper(er.coupon_code)
+                      AND u.order_status <> 'cancelled' AND u.payment_status NOT IN ('failed','cancelled')
+    WHERE er.coupon_code IS NOT NULL`;
+  const byCode = {};
+  let used = 0, revenue = 0, discount = 0;
+  issued.forEach(r => {
+    const total = r.used_order ? Number((r.used_pricing || {}).total) || 0 : 0;
+    const disc = r.used_order ? Number((r.used_pricing || {}).discount) || 0 : 0;
+    byCode[r.coupon_code] = {
+      used: !!r.used_order, usedOrderId: r.used_order || null, usedTotal: total,
+      usedAt: r.used_at ? new Date(r.used_at).getTime() : null,
+      expired: !r.used_order && r.expires_at ? new Date(r.expires_at).getTime() < Date.now() : false
+    };
+    if (r.used_order) { used++; revenue += total; discount += disc; }
+  });
+  const total = issued.length;
+  const stats = {
+    issued: total, used, unused: total - used,
+    useRate: total ? Math.round((used / total) * 1000) / 10 : 0,
+    revenue: Math.round(revenue), discount: Math.round(discount)
+  };
   return res.status(200).json({
-    ok: true, counts: countMap,
+    ok: true, counts: countMap, stats,
     reviews: rows.map(r => ({
       id: r.id, orderId: r.order_id, productName: 'Order #' + r.order_id,
       name: r.name || 'Customer', email: r.email, rating: r.rating, title: '', body: r.comment || '',
-      couponCode: r.coupon_code, status: r.status, createdAt: new Date(r.created_at).getTime()
+      couponCode: r.coupon_code, reward: r.coupon_code ? (byCode[r.coupon_code] || null) : null,
+      status: r.status, createdAt: new Date(r.created_at).getTime()
     }))
   });
 }
