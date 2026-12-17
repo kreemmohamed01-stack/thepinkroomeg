@@ -20,7 +20,7 @@
    ============================================================ */
 
 const { sql } = require('./_lib/db');
-const { notifyOrder, notifyRejectedOrder } = require('./_lib/notify');
+const { notifyOrder, notifyRejectedOrder, sendRewardEmail } = require('./_lib/notify');
 const { validateCoupon } = require('./_lib/coupons');
 const { getSetting } = require('./_lib/settings');
 const { getActivePromotions, effectivePrice } = require('./_lib/promotions');
@@ -634,6 +634,14 @@ async function experienceReview(req, res) {
       return res.status(200).json({ ok: true, code: again.length ? again[0].coupon_code : null, pct: REWARD_PCT, again: true });
     }
     throw e;
+  }
+  // Email the code too, so it is not lost if they close the tab. Best effort:
+  // a mail failure never undoes the review or the coupon.
+  if (code && o.customer_email) {
+    const proto = req.headers['x-forwarded-proto'] || 'https';
+    const host = req.headers['x-forwarded-host'] || req.headers.host;
+    const r2 = await sendRewardEmail(o.customer_email, o.customer_name, code, REWARD_PCT, REWARD_DAYS, host ? `${proto}://${host}` : '').catch(e => ({ ok: false, error: e.message }));
+    if (!r2.ok) console.error('[orders] reward email failed:', r2.error);
   }
   return res.status(200).json({ ok: true, code, pct: REWARD_PCT, days: REWARD_DAYS, rewarded });
 }

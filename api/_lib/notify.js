@@ -382,6 +382,42 @@ async function sendNewsletterWelcome(email, baseUrl) {
   }
 }
 
+/* Thank-you email carrying the single-use review reward code (sent by
+   api/orders.js experienceReview right after the customer rates their order).
+   Bilingual (AR above EN) because the order does not record a language.
+   Never throws — a failed email must not undo the review or the coupon. */
+async function sendRewardEmail(to, name, code, pct, days, baseUrl) {
+  const t = getTransporter();
+  if (!t) return { ok: false, error: 'GMAIL_USER / GMAIL_APP_PASSWORD not configured.' };
+  const first = escapeHtml(String(name || '').trim().split(/\s+/)[0] || '');
+  const shop = (baseUrl || 'https://thepinkroomeg.com').replace(/\/+$/, '');
+  try {
+    await t.transporter.sendMail({
+      from: `"The Pink Room" <${t.user}>`,
+      to,
+      subject: `شكراً لرأيك · Your ${pct}% thank-you code`,
+      html: `<div style="font-family:Arial,Helvetica,sans-serif;background:#efe6d8;padding:28px 16px">
+        <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #d9cdb8;border-radius:6px;overflow:hidden">
+          <div style="background:#1c1a17;padding:26px 24px;text-align:center">
+            <p style="margin:0;font-family:Georgia,serif;font-size:13px;letter-spacing:3px;color:#b8a487">THE PINK ROOM</p>
+          </div>
+          <div style="padding:26px 24px;text-align:center">
+            <p dir="rtl" style="margin:0 0 6px;font-size:15px;color:#1c1a17;line-height:1.9">شكراً ${first} على تقييمك 🤍<br>هديتنا ليكِ: خصم <b>${pct}%</b> على طلبك الجاي، صالح ${days} يوم ولمرة واحدة.</p>
+            <p style="margin:14px 0 0;font-size:13px;color:#5a5348;line-height:1.8">Thank you${first ? ', ' + first : ''} for rating your order. Here is <b>${pct}% off</b> your next one — valid ${days} days, single use.</p>
+            <div style="margin:22px auto;padding:16px 10px;max-width:300px;background:#efe6d8;border:1px dashed #b8a487;border-radius:4px">
+              <p style="margin:0;font-family:'Courier New',monospace;font-size:26px;letter-spacing:4px;color:#1c1a17;font-weight:700">${escapeHtml(code)}</p>
+            </div>
+            <a href="${shop}/shop.html" style="display:inline-block;padding:12px 26px;background:#1c1a17;color:#fff;text-decoration:none;font-size:12px;letter-spacing:2px">SHOP NOW · تسوّقي الآن</a>
+          </div>
+        </div>
+      </div>`
+    });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}
+
 /* Sent to every active subscriber when the admin ticks "notify
    subscribers" while saving a product. One send per recipient (not a
    single email with everyone BCC'd — keeps each unsubscribe link
@@ -451,6 +487,6 @@ async function notifyRejectedOrder(order, reason) {
 
 module.exports = {
   notifyOrder, notifyRejectedOrder,
-  sendNewsletterWelcome, notifySubscribersNewProduct,
+  sendNewsletterWelcome, notifySubscribersNewProduct, sendRewardEmail,
   unsubscribeToken, verifyUnsubscribeToken
 };
