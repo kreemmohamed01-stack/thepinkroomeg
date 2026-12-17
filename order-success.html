@@ -74,23 +74,24 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
     --gold:#c9a97c; --ink:#1c1a17; --ink-soft:#3a362f; --line:#d8cdbb; --shine: rgba(201,169,124,.55);
   }
   *{margin:0;padding:0;box-sizing:border-box;}
-  body{font-family:'Poppins',sans-serif;background:var(--cream-light);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden;}
+  html{overflow-x:hidden;max-width:100%;}
+  body{max-width:100%;font-family:'Poppins',sans-serif;background:var(--cream-light);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden;}
   a{text-decoration:none;color:inherit;}
   button{font-family:inherit;border:none;background:none;cursor:pointer;color:inherit;}
   img{display:block;max-width:100%;}
 
   /* ---------- TOPBAR ---------- */
-  .co-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 40px;background:var(--beige-soft);border-bottom:1px solid var(--line);}
-  .co-back{display:inline-flex;align-items:center;gap:9px;font-size:11px;letter-spacing:1.8px;color:var(--ink-soft);flex:0 0 auto;min-width:150px;transition:color .3s ease, gap .3s ease;}
+  .co-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 40px;background:var(--ink);border-bottom:1px solid rgba(201,169,124,.35);}
+  .co-back{display:inline-flex;align-items:center;gap:9px;font-size:11px;letter-spacing:1.8px;color:var(--cream);flex:0 0 auto;min-width:150px;transition:color .3s ease, gap .3s ease;}
   .co-back svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.6;}
   .co-back:hover{color:var(--gold);gap:13px;}
   .co-logo{position:relative;display:block;width:230px;overflow:hidden;flex:0 0 auto;}
   .co-logo::after{content:'';position:absolute;top:0;left:-170%;width:60%;height:100%;background:linear-gradient(115deg,transparent 0%,transparent 32%,rgba(255,255,255,.45) 45%,rgba(255,241,214,.95) 50%,rgba(201,169,124,.8) 55%,transparent 68%,transparent 100%);transform:skewX(-20deg);mix-blend-mode:screen;pointer-events:none;animation:coLogoShine 3.4s ease-in-out infinite;}
   @keyframes coLogoShine{0%{left:-170%;}55%{left:170%;}100%{left:170%;}}
   .co-logo img{width:100%;height:auto;display:block;}
-  .co-secure{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:1.8px;color:var(--ink-soft);flex:0 0 auto;min-width:150px;justify-content:flex-end;}
+  .co-secure{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:1.8px;color:var(--cream);flex:0 0 auto;min-width:150px;justify-content:flex-end;}
   .co-secure svg{width:14px;height:14px;stroke:var(--gold);fill:none;stroke-width:1.6;}
-  @media (max-width:640px){.co-topbar{padding:16px 18px;} .co-back span,.co-secure span{display:none;} .co-logo{width:150px;}}
+  @media (max-width:640px){.co-topbar{padding:16px 16px;gap:8px;} .co-back span,.co-secure span{display:none;} .co-back,.co-secure{min-width:0;flex:0 0 28px;} .co-secure{justify-content:flex-end;} .co-logo{width:150px;max-width:50vw;}}
 
   /* ---------- HERO ---------- */
   .suc-hero{position:relative;overflow:hidden;text-align:center;padding:78px 24px 56px;background:linear-gradient(160deg, var(--ink) 0%, #2b2419 55%, var(--ink) 100%);}
@@ -263,6 +264,25 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
   @keyframes rwMarq{to{transform:translateX(-50%);}}
   @media (prefers-reduced-motion:reduce){.rw *,.rw *::before,.rw *::after{animation-duration:.01ms !important;animation-delay:0s !important;transition-duration:.01ms !important;transition-delay:0s !important;}}
   @media (max-width:760px){.rw-card{padding:40px 22px 34px;}.rw-title{font-size:29px;}.rw-big{font-size:78px;height:100px;}.rw-col,.rw-col > div > i{height:100px;line-height:110px;}.rw-ticket{padding:40px 22px 0;}.rw-perf,.rw-marq{margin-left:-22px;margin-right:-22px;}.rw-code{font-size:20px;letter-spacing:4px;}.rw-stars button{width:40px;}.rw-stars svg{width:32px;height:32px;}}
+
+  /* ---------- POPUP (rating card dropped in the middle of the screen) ---------- */
+  html.rwm-lock{overflow:hidden;}
+  .rwm{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:20px;perspective:1400px;visibility:hidden;}
+  .rwm.open,.rwm.closing{visibility:visible;}
+  .rwm-back{position:absolute;inset:0;background:rgba(20,17,12,.62);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);opacity:0;transition:opacity .8s var(--out);}
+  .rwm.open .rwm-back{opacity:1;}
+  .rwm-dialog{position:relative;width:100%;max-width:520px;max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow:auto;overscroll-behavior:contain;
+    transform-origin:50% 0;transform:translateY(-115vh) rotateX(-72deg) scale(.92);opacity:0;clip-path:inset(0 0 100% 0);
+    transition:transform 1.25s var(--out), opacity .5s ease, clip-path 1.25s var(--ease);}
+  .rwm.open .rwm-dialog{transform:none;opacity:1;clip-path:inset(0 0 0 0);}
+  .rwm.closing .rwm-dialog{transform:translateY(-40vh) rotateX(40deg) scale(.94);opacity:0;clip-path:inset(0 0 100% 0);transition-duration:.7s;}
+  .rwm.closing .rwm-back{opacity:0;transition-duration:.6s;}
+  .rwm-x{position:absolute;top:12px;inset-inline-end:12px;z-index:20;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+    background:#fff;border:1px solid #b8a487;transition:transform .5s var(--out),background .3s;}
+  .rwm-x:hover{transform:rotate(90deg);background:var(--beige-soft);}
+  .rwm-x svg{width:16px;height:16px;stroke:var(--ink);stroke-width:1.6;fill:none;stroke-linecap:round;}
+  .rwm .rw-card,.rwm .rw-ticket{padding-top:54px;}
+  @media (prefers-reduced-motion:reduce){.rwm-dialog{transform:none !important;clip-path:none !important;transition:opacity .3s !important;}}
 </style>
 </head>
 <body>
@@ -403,8 +423,12 @@ if (!order){
   });
   /* ---------- rate -> unlock promo code ---------- */
   const rwHost = document.createElement('div');
-  rwHost.className = 'rw';
+  h.className = 'rw';
   sucWrap.appendChild(rwHost);
+  const $r = (h, k) => h.querySelector('[data-rw="' + k + '"]');
+  const rwHosts = [rwHost];
+  // a reward earned in either place (popup or bottom card) updates both
+  function broadcast(d, origin){ rwHosts.forEach(x => showCode(x, d, x === origin)); }
   const STAR_PATH = 'M12 2.4l2.95 6.3 6.9.85-5.05 4.75 1.3 6.85L12 17.8l-6.1 3.35 1.3-6.85L2.15 9.55l6.9-.85z';
   const STAR = `<svg viewBox="0 0 24 24"><path class="f" d="${STAR_PATH}"/><path class="o" d="${STAR_PATH}"/></svg>`;
   const line = (html, d) => `<span class="rw-line"><span style="--d:${d}">${html}</span></span>`;
@@ -436,80 +460,114 @@ if (!order){
     const cols = pct.map(ch => `<div class="rw-col"><div data-d="${ch}">${[0,1,2,3,4,5,6,7,8,9].map(n=>`<i>${n}</i>`).join('')}</div></div>`).join('');
     const bars = Array.from({length:46}, (_,k)=>`<i style="--k:${k};--h:${(.45 + ((k*37)%55)/100).toFixed(2)}"></i>`).join('');
     const mq = `<span>${t('rwThanks')}</span><span>THE PINK ROOM</span>`.repeat(6);
-    return `<div class="rw-ticket" id="rwTicket">
+    return `<div class="rw-ticket" data-rw="Ticket">
       <p class="rw-eyebrow rw-fade" style="--d:700">${t('rwCodeEyebrow')}</p>
       <h3 class="rw-title">${line(t('rwCodeTitle'), 850)}</h3>
       <div class="rw-big" aria-label="${d.pct || 5}%">${cols}<span class="rw-pc">%</span></div>
       <p class="rw-off rw-fade" style="--d:1500">${t('rwOff')}</p>
       <div class="rw-perf"></div>
       <div class="rw-stub">
-        <div class="rw-codewrap rw-fade" style="--d:1500"><b class="rw-code" id="rwCode" data-code="${d.code}">&nbsp;</b><button class="rw-copy" id="rwCopy">${roll(t('rwCopy'))}</button></div>
+        <div class="rw-codewrap rw-fade" style="--d:1500"><b class="rw-code" data-rw="Code" data-code="${d.code}">&nbsp;</b><button class="rw-copy" data-rw="Copy">${roll(t('rwCopy'))}</button></div>
         <p class="rw-valid rw-fade" style="--d:1650">${t('rwValid').replace('{days}', d.days || 30)}</p>
         <div class="rw-bars" aria-hidden="true">${bars}</div>
-        <a class="rw-shop rw-fade" style="--d:1800" href="category.html?cat=all" id="rwShop">${roll(t('rwShopNow'))}</a>
+        <a class="rw-shop rw-fade" style="--d:1800" href="category.html?cat=all" data-rw="Shop">${roll(t('rwShopNow'))}</a>
       </div>
       <div class="rw-marq" aria-hidden="true"><div>${mq}${mq}</div></div>
     </div>`;
   }
-  function wireTicket(d){
-    const tk = $('rwTicket');
+  function wireTicket(h, d){
+    const tk = $r(h,'Ticket');
     // odometer: each digit column rolls to its number
     tk.querySelectorAll('.rw-col > div').forEach(c => requestAnimationFrame(()=> requestAnimationFrame(()=>{
       c.style.transform = `translateY(-${+c.dataset.d * (c.firstElementChild.offsetHeight)}px)`; })));
-    scramble($('rwCode'), d.code, 1500);
-    const cp = $('rwCopy');
+    scramble($r(h,'Code'), d.code, 1500);
+    const cp = $r(h,'Copy');
     cp.addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(d.code); } catch(_){}
       cp.classList.add('done'); cp.firstElementChild.firstElementChild.textContent = t('rwCopied');
       setTimeout(()=>{ cp.classList.remove('done'); cp.firstElementChild.firstElementChild.textContent = t('rwCopy'); }, 2000);
     });
-    magnet($('rwShop'));
+    magnet($r(h,'Shop'));
     // the checkout already reads this key and applies the code on arrival
-    $('rwShop').addEventListener('click', ()=>{ try { localStorage.setItem('tpr_pending_promo', d.code); } catch(e){} });
+    $r(h,'Shop').addEventListener('click', ()=>{ try { localStorage.setItem('tpr_pending_promo', d.code); } catch(e){} });
   }
-  function showCode(d, animate){
-    if (!d.code){ rwHost.innerHTML = `<div class="rw-stage"><div class="rw-card"><p class="rw-sub" style="margin:0">${t('rwNoReward')}</p></div></div>`; return; }
+  function showCode(h, d, animate){
+    if (!d.code){ h.innerHTML = `<div class="rw-stage"><div class="rw-card"><p class="rw-sub" style="margin:0">${t('rwNoReward')}</p></div></div>`; return; }
     try { localStorage.setItem(REWARD_KEY, JSON.stringify(d)); } catch(e){}
-    const stage = rwHost.querySelector('.rw-stage');
-    const swap = () => { stage.innerHTML = ticketHTML(d) + '<div class="rw-curtain"></div>'; wireTicket(d); };
-    if (!animate || !stage){ rwHost.innerHTML = '<div class="rw-stage"></div>'; rwHost.firstElementChild.innerHTML = ticketHTML(d); wireTicket(d); return; }
+    const stage = h.querySelector('.rw-stage');
+    const swap = () => { stage.innerHTML = ticketHTML(d) + '<div class="rw-curtain"></div>'; wireTicket(h, d); };
+    if (!animate || !stage){ h.innerHTML = '<div class="rw-stage"></div>'; h.firstElementChild.innerHTML = ticketHTML(d); wireTicket(h, d); return; }
     // black curtain rises over the form, we swap, then it lifts away off the ticket
     const cur = document.createElement('div'); cur.className = 'rw-curtain in'; stage.appendChild(cur);
     setTimeout(() => { swap(); const c2 = stage.querySelector('.rw-curtain'); c2.style.transform = 'scaleY(1)'; c2.classList.add('out'); setTimeout(()=> c2.remove(), 900); }, reduceM ? 0 : 760);
   }
-  function showForm(){
+  function showForm(h){
     let rating = 0;
-    rwHost.innerHTML = `<div class="rw-stage"><div class="rw-card">
+    h.innerHTML = `<div class="rw-stage"><div class="rw-card">
       <p class="rw-eyebrow rw-fade" style="--d:100">${t('rwEyebrow')}</p>
       <h3 class="rw-title">${line(t('rwTitle'), 200)}</h3>
       <p class="rw-sub rw-fade" style="--d:520">${t('rwSub').replace('{pct}', 5)}</p>
-      <div class="rw-stars rw-fade" style="--d:640" id="rwStars">${[1,2,3,4,5].map(v=>`<button type="button" data-v="${v}" aria-label="${v}" style="--i:${v-1}">${STAR}</button>`).join('')}</div>
-      <div class="rw-field rw-fade" style="--d:760"><textarea class="rw-text" id="rwText" maxlength="1000" placeholder="${t('rwPlaceholder')}"></textarea></div>
-      <button class="rw-btn rw-fade" style="--d:880" id="rwSubmit">${roll(t('rwSubmit'))}</button>
-      <p class="rw-msg" id="rwMsg"></p>
+      <div class="rw-stars rw-fade" style="--d:640" data-rw="Stars">${[1,2,3,4,5].map(v=>`<button type="button" data-v="${v}" aria-label="${v}" style="--i:${v-1}">${STAR}</button>`).join('')}</div>
+      <div class="rw-field rw-fade" style="--d:760"><textarea class="rw-text" data-rw="Text" maxlength="1000" placeholder="${t('rwPlaceholder')}"></textarea></div>
+      <button class="rw-btn rw-fade" style="--d:880" data-rw="Submit">${roll(t('rwSubmit'))}</button>
+      <p class="rw-msg" data-rw="Msg"></p>
     </div></div>`;
-    const btns = [...document.querySelectorAll('#rwStars button')];
+    const btns = [...h.querySelectorAll('[data-rw="Stars"] button')];
     const paint = n => btns.forEach(b => b.classList.toggle('on', +b.dataset.v <= n));
     btns.forEach(b => {
       b.addEventListener('mouseenter', ()=> paint(+b.dataset.v));
       b.addEventListener('mouseleave', ()=> paint(rating));
-      b.addEventListener('click', ()=>{ rating = +b.dataset.v; paint(rating); $('rwMsg').textContent=''; });
+      b.addEventListener('click', ()=>{ rating = +b.dataset.v; paint(rating); $r(h,'Msg').textContent=''; });
     });
-    magnet($('rwSubmit'));
-    $('rwSubmit').addEventListener('click', async ()=>{
-      if (!rating){ $('rwMsg').textContent = t('rwPickStars'); return; }
-      const btn = $('rwSubmit'); btn.disabled = true; btn.firstElementChild.firstElementChild.textContent = t('rwSending');
+    magnet($r(h,'Submit'));
+    $r(h,'Submit').addEventListener('click', async ()=>{
+      if (!rating){ $r(h,'Msg').textContent = t('rwPickStars'); return; }
+      const btn = $r(h,'Submit'); btn.disabled = true; btn.firstElementChild.firstElementChild.textContent = t('rwSending');
       try {
         const r = await fetch('/api/orders?action=experience-review', { method:'POST', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({ orderId: order.id, rating, comment: $('rwText').value }) });
+          body: JSON.stringify({ orderId: order.id, rating, comment: $r(h,'Text').value }) });
         const d = await r.json();
         if (!d.ok) throw new Error(d.error || 'x');
-        showCode(d, true);
-      } catch(e){ btn.disabled = false; btn.firstElementChild.firstElementChild.textContent = t('rwSubmit'); $('rwMsg').textContent = t('rwError'); }
+        broadcast(d, h);
+      } catch(e){ btn.disabled = false; btn.firstElementChild.firstElementChild.textContent = t('rwSubmit'); $r(h,'Msg').textContent = t('rwError'); }
     });
   }
   let saved = null; try { saved = JSON.parse(localStorage.getItem(REWARD_KEY) || 'null'); } catch(e){}
-  if (saved && saved.code) showCode(saved, false); else showForm();
+  if (saved && saved.code) showCode(rwHost, saved, false); else showForm(rwHost);
+
+  /* ---------- popup: the same rating card, dropped into the middle of the
+     screen ~1.5s after the page opens, for people who never scroll down.
+     The card at the bottom stays too. Only if no reward is saved yet. ---------- */
+  const MODAL_KEY = 'tpr_rw_modal_' + order.id;
+  let modalSeen = false; try { modalSeen = sessionStorage.getItem(MODAL_KEY) === '1'; } catch(e){}
+  if (!(saved && saved.code) && !modalSeen) {
+    setTimeout(() => {
+      try { const again = JSON.parse(localStorage.getItem(REWARD_KEY) || 'null'); if (again && again.code) return; } catch(e){}
+      const ov = document.createElement('div');
+      ov.className = 'rwm';
+      ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+      ov.innerHTML = '<div class="rwm-back"></div><div class="rwm-dialog"><button class="rwm-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg></button><div class="rw rwm-host"></div></div>';
+      document.body.appendChild(ov);
+      const mh = ov.querySelector('.rwm-host');
+      rwHosts.push(mh);
+      document.documentElement.classList.add('rwm-lock');
+      requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('open')));
+      // the card's own text animations start once the dialog has dropped in
+      setTimeout(() => showForm(mh), reduceM ? 0 : 650);
+      let closed = false;
+      const close = () => {
+        if (closed) return; closed = true;
+        try { sessionStorage.setItem(MODAL_KEY, '1'); } catch(e){}
+        ov.classList.remove('open'); ov.classList.add('closing');
+        document.removeEventListener('keydown', onKey);
+        setTimeout(() => { ov.remove(); document.documentElement.classList.remove('rwm-lock'); const i = rwHosts.indexOf(mh); if (i > -1) rwHosts.splice(i, 1); }, reduceM ? 0 : 700);
+      };
+      const onKey = e => { if (e.key === 'Escape') close(); };
+      document.addEventListener('keydown', onKey);
+      ov.querySelector('.rwm-x').addEventListener('click', close);
+      ov.querySelector('.rwm-back').addEventListener('click', close);
+    }, 1500);
+  }
 }
 })();
 </script>
