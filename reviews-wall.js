@@ -150,7 +150,8 @@
   var SAMPLE = SAMPLE_TXT.map(function (s, i) { return { name: s[0], rating: s[1], comment: s[2], createdAt: Date.now() - i * 864e5 * 9 }; });
 
   var preview = /[?&]reviewsPreview=1/.test(location.search);
-  fetch('/api/products?action=experience-reviews&t=' + Math.floor(Date.now() / 20000)) // new cache key every 20s, so an approval shows up almost at once instead of waiting out the CDN cache.then(function (r) { return r.json(); }).then(function (d) {
+  /* new cache key every 20s, so an approval shows up almost at once instead of waiting out the CDN cache */
+  fetch('/api/products?action=experience-reviews&t=' + Math.floor(Date.now() / 20000)).then(function (r) { return r.json(); }).then(function (d) {
     if (d && d.ok && d.reviews && d.reviews.length) return build(d, false);
     if (preview) return build({ reviews: SAMPLE, count: SAMPLE.length, average: 4.8 }, true);
     build({ reviews: [], count: 0, average: 0 }, false);
