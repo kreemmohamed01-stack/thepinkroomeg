@@ -267,18 +267,21 @@ function emailHtml(cart, step, links, vars, baseUrl) {
   </div>`;
 }
 
+const mailer = require('./mailer');
 let transporterCache = null;
 function getTransporter() {
-  const user = process.env.GMAIL_USER, pass = process.env.GMAIL_APP_PASSWORD;
-  if (!user || !pass) return null;
-  if (!transporterCache) transporterCache = { user, t: nodemailer.createTransport({ service: 'gmail', auth: { user, pass } }) };
+  if (!transporterCache) {
+    const t = mailer.createTransport();
+    if (!t) return null;
+    transporterCache = { user: process.env.GMAIL_USER || mailer.shopAddress(), t };
+  }
   return transporterCache;
 }
 
 async function sendEmail(cart, step, links, vars, baseUrl) {
   if (!cart.email) return { skipped: true, reason: 'no email' };
   const tr = getTransporter();
-  if (!tr) return { ok: false, error: 'GMAIL_USER / GMAIL_APP_PASSWORD not configured.' };
+  if (!tr) return { ok: false, error: 'Email is not configured (RESEND_API_KEY, or GMAIL_USER / GMAIL_APP_PASSWORD).' };
   try {
     await tr.t.sendMail({
       from: `"The Pink Room" <${tr.user}>`,

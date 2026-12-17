@@ -24,6 +24,7 @@
    ============================================================ */
 
 const nodemailer = require('nodemailer');
+const mailer = require('./mailer');
 const crypto = require('crypto');
 const { getSetting } = require('./settings');
 const { sql } = require('./db');
@@ -256,14 +257,9 @@ function whatsappText(order, tpl) {
 }
 
 async function sendEmails(order, tpl, storeSettings) {
-  const user = process.env.GMAIL_USER;
-  const pass = process.env.GMAIL_APP_PASSWORD;
-  if (!user || !pass) throw new Error('GMAIL_USER / GMAIL_APP_PASSWORD not configured.');
-
-  const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: { user, pass }
-  });
+  const user = process.env.GMAIL_USER || mailer.shopAddress();
+  const transporter = mailer.createTransport();
+  if (!transporter) throw new Error('Email is not configured (RESEND_API_KEY, or GMAIL_USER / GMAIL_APP_PASSWORD).');
 
   const shopTo = process.env.SHOP_NOTIFY_EMAIL || user;
   const results = {};
@@ -389,10 +385,9 @@ function verifyUnsubscribeToken(email, token) {
 }
 
 function getTransporter() {
-  const user = process.env.GMAIL_USER;
-  const pass = process.env.GMAIL_APP_PASSWORD;
-  if (!user || !pass) return null;
-  return { user, transporter: nodemailer.createTransport({ service: 'gmail', auth: { user, pass } }) };
+  const transporter = mailer.createTransport();
+  if (!transporter) return null;
+  return { user: process.env.GMAIL_USER || mailer.shopAddress(), transporter };
 }
 
 function unsubscribeFooter(email, baseUrl) {
@@ -406,7 +401,7 @@ function unsubscribeFooter(email, baseUrl) {
 
 async function sendNewsletterWelcome(email, baseUrl) {
   const t = getTransporter();
-  if (!t) return { ok: false, error: 'GMAIL_USER / GMAIL_APP_PASSWORD not configured.' };
+  if (!t) return { ok: false, error: 'Email is not configured (RESEND_API_KEY, or GMAIL_USER / GMAIL_APP_PASSWORD).' };
   try {
     await t.transporter.sendMail({
       from: `"The Pink Room" <${t.user}>`,
@@ -437,7 +432,7 @@ async function sendNewsletterWelcome(email, baseUrl) {
    Never throws — a failed email must not undo the review or the coupon. */
 async function sendRewardEmailRaw(to, name, code, pct, days, baseUrl) {
   const t = getTransporter();
-  if (!t) return { ok: false, error: 'GMAIL_USER / GMAIL_APP_PASSWORD not configured.' };
+  if (!t) return { ok: false, error: 'Email is not configured (RESEND_API_KEY, or GMAIL_USER / GMAIL_APP_PASSWORD).' };
   const first = escapeHtml(String(name || '').trim().split(/\s+/)[0] || '');
   const shop = (baseUrl || 'https://thepinkroomeg.com').replace(/\/+$/, '');
   try {
@@ -474,7 +469,7 @@ async function sendRewardEmailRaw(to, name, code, pct, days, baseUrl) {
    Never throws. */
 async function notifyShopReviewRaw(info) {
   const t = getTransporter();
-  if (!t) return { ok: false, error: 'GMAIL_USER / GMAIL_APP_PASSWORD not configured.' };
+  if (!t) return { ok: false, error: 'Email is not configured (RESEND_API_KEY, or GMAIL_USER / GMAIL_APP_PASSWORD).' };
   const stars = '\u2605'.repeat(info.rating) + '\u2606'.repeat(5 - info.rating);
   try {
     await t.transporter.sendMail({
@@ -516,7 +511,7 @@ async function notifyShopReview(info) {
 async function sendTestEmail() {
   const t = getTransporter();
   let r;
-  if (!t) r = { ok: false, error: 'GMAIL_USER / GMAIL_APP_PASSWORD are not set on the server.' };
+  if (!t) r = { ok: false, error: 'No email provider is configured on the server (RESEND_API_KEY, or GMAIL_USER / GMAIL_APP_PASSWORD).' };
   else {
     try {
       await t.transporter.sendMail({ from: `"The Pink Room" <${t.user}>`, to: process.env.SHOP_NOTIFY_EMAIL || t.user,
@@ -537,7 +532,7 @@ async function sendTestEmail() {
    next step, not a code change here. */
 async function notifySubscribersNewProduct(product, emails, baseUrl) {
   const t = getTransporter();
-  if (!t) return { ok: false, error: 'GMAIL_USER / GMAIL_APP_PASSWORD not configured.', sent: 0 };
+  if (!t) return { ok: false, error: 'Email is not configured (RESEND_API_KEY, or GMAIL_USER / GMAIL_APP_PASSWORD).', sent: 0 };
 
   const img = (product.images && product.images[0]) || '';
   const priceHtml = product.salePrice != null
