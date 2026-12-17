@@ -26,6 +26,34 @@
 const nodemailer = require('nodemailer');
 const crypto = require('crypto');
 const { getSetting } = require('./settings');
+const { sql } = require('./db');
+
+/* Email delivery log — every order / review email records whether Gmail
+   accepted it (or the exact error), so "the email never came" can be
+   answered from the dashboard instead of guessing. Never throws. */
+let emailLogReady = false;
+async function logEmail(kind, to, result) {
+  if (!sql) return;
+  try {
+    if (!emailLogReady) {
+      await sql`CREATE TABLE IF NOT EXISTS email_log (
+        id bigserial PRIMARY KEY, kind text NOT NULL, to_addr text, ok boolean NOT NULL, error text,
+        created_at timestamptz NOT NULL DEFAULT now())`;
+      emailLogReady = true;
+    }
+    await sql`INSERT INTO email_log (kind, to_addr, ok, error) VALUES (${kind}, ${to || null}, ${!!(result && result.ok)}, ${result && !result.ok ? String(result.error || 'unknown').slice(0, 400) : null})`;
+  } catch (e) { console.error('[email_log]', e.message); }
+}
+async function getEmailLog(limit) {
+  if (!sql) return [];
+  try {
+    await sql`CREATE TABLE IF NOT EXISTS email_log (
+      id bigserial PRIMARY KEY, kind text NOT NULL, to_addr text, ok boolean NOT NULL, error text,
+      created_at timestamptz NOT NULL DEFAULT now())`;
+    const rows = await sql`SELECT kind, to_addr, ok, error, created_at FROM email_log ORDER BY id DESC LIMIT ${limit || 30}`;
+    return rows.map(r => ({ kind: r.kind, to: r.to_addr, ok: r.ok, error: r.error, at: new Date(r.created_at).getTime() }));
+  } catch (e) { return []; }
+}
 
 const money = (n) => 'EGP ' + Math.round(Number(n) || 0).toLocaleString('en-US');
 const GOLD = '#c9a97c';
@@ -237,6 +265,8 @@ async function sendEmails(order, tpl, storeSettings) {
     html: shopEmailHtml(order)
   }).then(() => ({ ok: true })).catch(e => ({ ok: false, error: e.message }));
 
+  await logEmail('order-shop', shopTo, results.shopEmail);
+
   if (order.customer && order.customer.email) {
     results.customerEmail = await transporter.sendMail({
       from: `"The Pink Room" <${user}>`,
@@ -247,6 +277,7 @@ async function sendEmails(order, tpl, storeSettings) {
   } else {
     results.customerEmail = { ok: false, error: 'No customer email provided.' };
   }
+  await logEmail('order-customer', order.customer && order.customer.email, results.customerEmail);
 
   return results;
 }
@@ -391,7 +422,7 @@ async function sendNewsletterWelcome(email, baseUrl) {
    api/orders.js experienceReview right after the customer rates their order).
    Bilingual (AR above EN) because the order does not record a language.
    Never throws — a failed email must not undo the review or the coupon. */
-async function sendRewardEmail(to, name, code, pct, days, baseUrl) {
+async function sendRewardEmailRaw(to, name, code, pct, days, baseUrl) {
   const t = getTransporter();
   if (!t) return { ok: false, error: 'GMAIL_USER / GMAIL_APP_PASSWORD not configured.' };
   const first = escapeHtml(String(name || '').trim().split(/\s+/)[0] || '');
@@ -426,7 +457,7 @@ async function sendRewardEmail(to, name, code, pct, days, baseUrl) {
 /* Tells the shop (same inbox as the new-order emails) the moment a customer
    rates their order: stars, comment and the reward code that was issued.
    Never throws. */
-async function notifyShopReview(info) {
+async function notifyShopReviewRaw(info) {
   const t = getTransporter();
   if (!t) return { ok: false, error: 'GMAIL_USER / GMAIL_APP_PASSWORD not configured.' };
   const stars = '\u2605'.repeat(info.rating) + '\u2606'.repeat(5 - info.rating);
@@ -453,6 +484,33 @@ async function notifyShopReview(info) {
   } catch (e) {
     return { ok: false, error: e.message };
   }
+}
+
+async function sendRewardEmail(to, name, code, pct, days, baseUrl) {
+  const r = await sendRewardEmailRaw(to, name, code, pct, days, baseUrl);
+  await logEmail('review-code-customer', to, r);
+  return r;
+}
+async function notifyShopReview(info) {
+  const r = await notifyShopReviewRaw(info);
+  await logEmail('review-shop', process.env.SHOP_NOTIFY_EMAIL || process.env.GMAIL_USER, r);
+  return r;
+}
+
+/* Test email from the dashboard: goes to the shop inbox and returns Gmail's real answer. */
+async function sendTestEmail() {
+  const t = getTransporter();
+  let r;
+  if (!t) r = { ok: false, error: 'GMAIL_USER / GMAIL_APP_PASSWORD are not set on the server.' };
+  else {
+    try {
+      await t.transporter.sendMail({ from: `"The Pink Room" <${t.user}>`, to: process.env.SHOP_NOTIFY_EMAIL || t.user,
+        subject: 'The Pink Room — test email', html: '<p style="font-family:Arial">If you can read this, order and review emails can be delivered.</p>' });
+      r = { ok: true };
+    } catch (e) { r = { ok: false, error: e.message }; }
+  }
+  await logEmail('test', process.env.SHOP_NOTIFY_EMAIL || (t && t.user), r);
+  return { ...r, from: t && t.user, to: process.env.SHOP_NOTIFY_EMAIL || (t && t.user) };
 }
 
 /* Sent to every active subscriber when the admin ticks "notify
@@ -524,6 +582,6 @@ async function notifyRejectedOrder(order, reason) {
 
 module.exports = {
   notifyOrder, notifyRejectedOrder,
-  sendNewsletterWelcome, notifySubscribersNewProduct, sendRewardEmail, notifyShopReview,
+  sendNewsletterWelcome, notifySubscribersNewProduct, sendRewardEmail, notifyShopReview, sendTestEmail, getEmailLog,
   unsubscribeToken, verifyUnsubscribeToken
 };

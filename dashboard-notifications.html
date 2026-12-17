@@ -48,6 +48,17 @@
           </p>
         </div>
 
+        <div class="nt-card" id="mailCard">
+          <h3>&#9993; Email delivery check</h3>
+          <p class="sub">Order and review emails are recorded here, with Gmail's exact answer if one is refused. Press the button to send a test to the shop inbox.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+            <button class="db-save" id="btnMailTest" style="width:auto;height:40px;padding:0 22px">SEND TEST EMAIL</button>
+            <button class="db-save outline" id="btnMailRefresh" style="width:auto;height:40px;padding:0 18px">REFRESH LOG</button>
+          </div>
+          <p id="mailState" style="font-size:12.5px;margin-bottom:10px"></p>
+          <div id="mailLog" style="font-size:12px;line-height:1.7"></div>
+        </div>
+
         <div class="nt-card">
           <h3>Shop Order Email</h3>
           <p class="sub">Sent to the shop's own inbox every time an order comes in.</p>
@@ -168,8 +179,36 @@ $('btnSave').addEventListener('click', async ()=>{
   finally { btn.disabled = false; }
 });
 
+/* ---------- email delivery log + test ---------- */
+const KIND = { 'order-shop':'Order → shop', 'order-customer':'Order → customer', 'review-shop':'Review → shop', 'review-code-customer':'Review code → customer', 'test':'Test' };
+function paintMailLog(log){
+  const box = $('mailLog');
+  if (!log || !log.length){ box.innerHTML = '<p style="color:#8b8173">No emails recorded yet.</p>'; return; }
+  box.innerHTML = log.map(l => `<div style="padding:7px 0;border-top:1px solid #eee4d4">
+    <b style="color:${l.ok ? '#2f6b34' : '#b3261e'}">${l.ok ? '&#10003; sent' : '&#10007; failed'}</b>
+    &middot; ${DashUI.escHtml(KIND[l.kind] || l.kind)} &middot; ${DashUI.escHtml(l.to || '—')} &middot; <span style="color:#8b8173">${new Date(l.at).toLocaleString()}</span>
+    ${l.error ? `<br><span style="color:#b3261e">${DashUI.escHtml(l.error)}</span>` : ''}</div>`).join('');
+}
+async function loadMailLog(){
+  try { const r = await fetch('/api/admin/settings?action=email-log'); const d = await r.json(); if (d.ok) paintMailLog(d.log); } catch(e){}
+}
+$('btnMailRefresh').addEventListener('click', loadMailLog);
+$('btnMailTest').addEventListener('click', async e => {
+  const b = e.currentTarget; b.disabled = true; $('mailState').textContent = 'Sending…';
+  try {
+    const r = await fetch('/api/admin/settings?action=email-test', { method:'POST' });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'Failed.');
+    $('mailState').innerHTML = d.result.ok
+      ? `<span style="color:#2f6b34">&#10003; Gmail accepted it.</span> Check the inbox of <b>${DashUI.escHtml(d.result.to || '')}</b> (and Spam). Sent from ${DashUI.escHtml(d.result.from || '')}.`
+      : `<span style="color:#b3261e">&#10007; Gmail refused it:</span> ${DashUI.escHtml(d.result.error || '')}`;
+    paintMailLog(d.log);
+  } catch(err){ $('mailState').textContent = err.message; }
+  finally { b.disabled = false; }
+});
+
 /* ---------- go ---------- */
-DashUI.requireAuth(()=> load());
+DashUI.requireAuth(()=> { load(); loadMailLog(); });
 
 /* ---------- new-order alarm controls (logic lives in dashboard-ui.js) ---------- */
 (function(){

@@ -8,6 +8,7 @@
 const { sql, dbErrorMessage } = require('../_lib/db');
 const { requireAuth } = require('../_lib/auth');
 const push = require('../_lib/push');
+const { sendTestEmail, getEmailLog } = require('../_lib/notify');
 
 /* Dashboard new-order alerts (see api/_lib/push.js):
    GET  ?action=push-key          — VAPID public key + how many devices are on
@@ -83,6 +84,8 @@ module.exports = async (req, res) => {
   try {
     const action = String(req.query.action || '');
     if (action.startsWith('push-')) return await handlePush(req, res, action);
+    if (action === 'email-log' && req.method === 'GET') return res.status(200).json({ ok: true, log: await getEmailLog(30) });
+    if (action === 'email-test' && req.method === 'POST') return res.status(200).json({ ok: true, result: await sendTestEmail(), log: await getEmailLog(30) });
     if (req.method === 'GET') return await listSettings(req, res);
     if (req.method === 'POST' || req.method === 'PUT') return await saveSetting(req, res);
     res.setHeader('Allow', 'GET, POST, PUT');
