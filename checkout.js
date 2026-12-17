@@ -146,8 +146,22 @@
      customer left "Save this address for next time" ticked, wiped if they
      un-ticked it. Only contact + address — never notes, promo or payment. */
   function loadSavedProfile(){
-    try { return JSON.parse(localStorage.getItem(PROFILE_KEY)) || null; }
-    catch(e){ return null; }
+    try {
+      const p = JSON.parse(localStorage.getItem(PROFILE_KEY));
+      if (p) return p;
+    } catch(e){}
+    // nothing saved yet (e.g. ordered before this existed): use the most recent
+    // order this browser placed — it already holds the same name/phone/address
+    try {
+      const orders = loadOrders();
+      for (let i = orders.length - 1; i >= 0; i--) {
+        const o = orders[i];
+        if (o && o.customer && o.customer.name && o.shippingAddress && o.shippingAddress.street) {
+          return { customer: o.customer, shippingAddress: o.shippingAddress, billingAddress: o.billingAddress || { sameAsShipping: true } };
+        }
+      }
+    } catch(e){}
+    return null;
   }
   function updateSavedProfile(state){
     try {

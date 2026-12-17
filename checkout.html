@@ -754,14 +754,14 @@ let cart = CO.loadCart();
 let state = CO.loadCheckoutState();
 // returning customer with nothing in progress: fill in the details saved from their last order
 (function autofillFromLastOrder(){
-  const hasInProgress = state.customer && (state.customer.name || state.customer.email || state.customer.phone) || (state.shippingAddress && state.shippingAddress.street);
-  if (hasInProgress) return;
   const saved = CO.loadSavedProfile && CO.loadSavedProfile();
   if (!saved) return;
-  state.customer = Object.assign({}, saved.customer);
-  state.shippingAddress = Object.assign({}, saved.shippingAddress);
-  if (saved.billingAddress) state.billingAddress = Object.assign({}, saved.billingAddress);
-  state.saveAddress = true;
+  // fill only what is still empty, so nothing the customer already typed is overwritten
+  const fill = (dst, src) => { Object.keys(src || {}).forEach(k => { if (src[k] && !dst[k]) dst[k] = src[k]; }); return dst; };
+  state.customer = fill(state.customer || {}, saved.customer);
+  state.shippingAddress = fill(state.shippingAddress || {}, saved.shippingAddress);
+  if (!state.billingAddress && saved.billingAddress) state.billingAddress = Object.assign({}, saved.billingAddress);
+  if (state.saveAddress === undefined) state.saveAddress = true;
 })();
 state.customer = state.customer || {};
 state.shippingAddress = state.shippingAddress || {};
