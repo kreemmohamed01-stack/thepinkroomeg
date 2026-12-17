@@ -161,6 +161,7 @@ function customerEmailHtml(order, tpl, storeSettings) {
           <tr><td style="padding:12px 14px;font-size:11px;letter-spacing:1px;color:#6b6459">ORDER NUMBER</td><td style="padding:12px 14px;font-size:14px;font-weight:700;text-align:right;color:${GOLD}">#${escapeHtml(order.id)}</td></tr>
           <tr><td style="padding:0 14px 12px;font-size:11px;letter-spacing:1px;color:#6b6459">ESTIMATED DELIVERY</td><td style="padding:0 14px 12px;font-size:13px;text-align:right">${escapeHtml(order.delivery.days)}</td></tr>
         </table>
+        <p style="margin:0 0 8px;font-size:11px;letter-spacing:2px;color:#6b6459">ORDER DETAILS &middot; \u062a\u0641\u0627\u0635\u064a\u0644 \u0627\u0644\u0637\u0644\u0628</p>
         <table style="width:100%;border-collapse:collapse;margin-bottom:6px">
           <thead><tr>
             <th style="text-align:left;padding:6px 8px;font-size:10.5px;letter-spacing:1px;color:#fff;background:${INK}">ITEM</th>
@@ -171,7 +172,11 @@ function customerEmailHtml(order, tpl, storeSettings) {
         </table>
         <table style="width:100%;border-collapse:collapse;margin-bottom:20px">${pricingRowsHtml(order.pricing, order.promo)}</table>
         <p style="font-size:12px;color:#6b6459;line-height:1.8;margin-bottom:4px"><b style="color:${INK}">Delivery address:</b><br>${escapeHtml([a.street, a.apt].filter(Boolean).join(', '))}, ${escapeHtml([a.city, a.governorate].filter(Boolean).join(', '))}, ${escapeHtml(countryName(a.country))}</p>
-        <p style="font-size:12px;color:#6b6459;line-height:1.8;margin-bottom:20px"><b style="color:${INK}">Payment method:</b> ${escapeHtml(order.paymentMethod.label)}</p>
+        <p style="font-size:12px;color:#6b6459;line-height:1.8;margin-bottom:4px"><b style="color:${INK}">Name:</b> ${escapeHtml(c.name)}<br><b style="color:${INK}">Phone:</b> ${escapeHtml(c.phone)}${c.email ? `<br><b style="color:${INK}">Email:</b> ${escapeHtml(c.email)}` : ''}</p>
+        <p style="font-size:12px;color:#6b6459;line-height:1.8;margin-bottom:4px"><b style="color:${INK}">Shipping:</b> ${escapeHtml(order.shippingMethod.label)}${order.shippingMethod.sub ? ' (' + escapeHtml(order.shippingMethod.sub) + ')' : ''}</p>
+        <p style="font-size:12px;color:#6b6459;line-height:1.8;margin-bottom:4px"><b style="color:${INK}">Payment method:</b> ${escapeHtml(order.paymentMethod.label)}</p>
+        ${order.notes ? `<p style="font-size:12px;color:#6b6459;line-height:1.8;margin-bottom:4px"><b style="color:${INK}">Your notes:</b> ${escapeHtml(order.notes)}</p>` : ''}
+        <div style="height:16px"></div>
         <p style="font-size:12.5px;color:#6b6459;line-height:1.8;text-align:center;border-top:1px solid #e2d8c6;padding-top:16px">${fillTemplate(escapeHtml(tpl.customerEmailFooter), { shopWhatsapp: `<a href="https://wa.me/${String((storeSettings && storeSettings.whatsapp) || '+201207803666').replace(/[^0-9]/g, '')}" style="color:${GOLD}">${escapeHtml((storeSettings && storeSettings.whatsapp) || '+20 120 780 3666')}</a>` })}</p>
       </div>
     </div>

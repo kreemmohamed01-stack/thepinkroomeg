@@ -608,7 +608,7 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
               <label data-i18n="fullName">Full Name</label>
               <div class="co-input-wrap">
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
-                <input type="text" id="inName" autocomplete="name" placeholder="Full Name" data-i18n-placeholder="fullName">
+                <input type="text" id="inName" name="name" autocomplete="name" placeholder="Full Name" data-i18n-placeholder="fullName">
               </div>
               <p class="co-field-msg" data-i18n="errEnterName">Please enter your name.</p>
             </div>
@@ -616,7 +616,7 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
               <label data-i18n="emailOptional">Email Address (optional)</label>
               <div class="co-input-wrap">
                 <svg viewBox="0 0 24 24"><path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/></svg>
-                <input type="email" id="inEmail" autocomplete="email" placeholder="Email Address" data-i18n-placeholder="emailAddress">
+                <input type="email" id="inEmail" name="email" autocomplete="email" placeholder="Email Address" data-i18n-placeholder="emailAddress">
               </div>
               <p class="co-field-msg" data-i18n="errValidEmail">Please enter a valid email.</p>
             </div>
@@ -628,7 +628,7 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
                    Country field below — a customer never has to know or
                    type their own country code. -->
               <span class="co-dial-code" id="phoneDialCode">+20</span>
-              <input type="tel" id="inPhone" autocomplete="tel" placeholder="01XXXXXXXXX" data-i18n-placeholder="phoneExampleEg" inputmode="tel">
+              <input type="tel" id="inPhone" name="phone" autocomplete="tel-national" placeholder="01XXXXXXXXX" data-i18n-placeholder="phoneExampleEg" inputmode="tel">
             </div>
             <p class="co-field-msg" data-i18n="errValidPhone">Please enter a valid phone number.</p>
           </div>
@@ -642,17 +642,17 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
           <p class="co-block-title" data-i18n="shippingAddressHeading">SHIPPING ADDRESS</p>
           <div class="co-field" id="f-country">
             <label data-i18n="countryRegion">Country / Region</label>
-            <select id="inCountry"></select>
+            <select id="inCountry" name="country" autocomplete="country"></select>
           </div>
           <div class="co-field" id="f-street">
             <label data-i18n="fullAddressLabel">Full Address</label>
-            <textarea id="inStreet" rows="3" autocomplete="street-address" placeholder="Area, street, building no., floor, apartment no., nearby landmark" data-i18n-placeholder="fullAddressPh"></textarea>
+            <textarea id="inStreet" name="street-address" rows="3" autocomplete="street-address" placeholder="Area, street, building no., floor, apartment no., nearby landmark" data-i18n-placeholder="fullAddressPh"></textarea>
             <p class="co-field-msg" data-i18n="errStreet">Please enter your street address.</p>
           </div>
           <div>
             <div class="co-field" id="f-gov">
               <label id="govLabel" data-i18n="governorate">Governorate</label>
-              <select id="inGov"><option value="" data-i18n="selectGovernorate">Select Governorate</option></select>
+              <select id="inGov" name="state" autocomplete="address-level1"><option value="" data-i18n="selectGovernorate">Select Governorate</option></select>
               <!-- Governorate is an Egypt-only concept (see GOVERNORATES in
                    checkout.js) — every other country gets a free-text
                    State/Region field instead, swapped in by
@@ -660,14 +660,14 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
                    #f-gov wrapper and error element so nothing else
                    (validateInformation, the field-error CSS) needs to know
                    which one is showing. -->
-              <input type="text" id="inGovText" data-i18n-placeholder="stateRegionPh" placeholder="State / Region" style="display:none">
+              <input type="text" id="inGovText" name="state-text" autocomplete="address-level1" data-i18n-placeholder="stateRegionPh" placeholder="State / Region" style="display:none">
               <p class="co-field-msg" data-i18n="errGovernorate">Please select your governorate.</p>
             </div>
           </div>
           <div class="co-grid">
             <div class="co-field">
               <label data-i18n="postalCodeOptional">Postal Code (optional)</label>
-              <input type="text" id="inPostal" autocomplete="postal-code">
+              <input type="text" id="inPostal" name="postal-code" autocomplete="postal-code">
             </div>
             <div class="co-field">
               <label data-i18n="additionalNotesOptional">Additional Notes (optional)</label>
@@ -752,6 +752,17 @@ const $ = id => document.getElementById(id);
 
 let cart = CO.loadCart();
 let state = CO.loadCheckoutState();
+// returning customer with nothing in progress: fill in the details saved from their last order
+(function autofillFromLastOrder(){
+  const hasInProgress = state.customer && (state.customer.name || state.customer.email || state.customer.phone) || (state.shippingAddress && state.shippingAddress.street);
+  if (hasInProgress) return;
+  const saved = CO.loadSavedProfile && CO.loadSavedProfile();
+  if (!saved) return;
+  state.customer = Object.assign({}, saved.customer);
+  state.shippingAddress = Object.assign({}, saved.shippingAddress);
+  if (saved.billingAddress) state.billingAddress = Object.assign({}, saved.billingAddress);
+  state.saveAddress = true;
+})();
 state.customer = state.customer || {};
 state.shippingAddress = state.shippingAddress || {};
 state.shippingMethod = state.shippingMethod || { id:'standard' };

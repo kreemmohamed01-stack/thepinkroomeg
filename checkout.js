@@ -13,6 +13,7 @@
 
   const CART_KEY     = 'tpr_cart_v1';      // shared with shared-ui.js
   const CHECKOUT_KEY = 'tpr_checkout_v1';  // in-progress checkout answers
+  const PROFILE_KEY = 'tpr_saved_profile_v1'; // name/email/phone/address kept for the NEXT order
   const ORDERS_KEY    = 'tpr_orders_v1';    // placed orders (order history)
   const CART_TOKEN_KEY = 'tpr_cart_token';  // abandoned-cart row this checkout is saved under
 
@@ -140,6 +141,24 @@
   }
   function saveCheckoutState(state){
     try { localStorage.setItem(CHECKOUT_KEY, JSON.stringify(state)); } catch(e){}
+  }
+  /* Saved details for the next order: kept after a successful order when the
+     customer left "Save this address for next time" ticked, wiped if they
+     un-ticked it. Only contact + address — never notes, promo or payment. */
+  function loadSavedProfile(){
+    try { return JSON.parse(localStorage.getItem(PROFILE_KEY)) || null; }
+    catch(e){ return null; }
+  }
+  function updateSavedProfile(state){
+    try {
+      if (state.saveAddress === false) { localStorage.removeItem(PROFILE_KEY); return; }
+      localStorage.setItem(PROFILE_KEY, JSON.stringify({
+        customer: state.customer || {},
+        shippingAddress: state.shippingAddress || {},
+        billingAddress: state.billingAddress || { sameAsShipping: true },
+        savedAt: Date.now()
+      }));
+    } catch(e){}
   }
   function clearCheckoutState(){
     try { localStorage.removeItem(CHECKOUT_KEY); } catch(e){}
@@ -350,7 +369,8 @@
     orders.push(order);
     saveOrders(orders);
 
-    // order placed — clear the working checkout answers and the cart
+    // order placed — remember the details for next time (if allowed), then clear the working answers and the cart
+    updateSavedProfile(state);
     clearCheckoutState();
     try { localStorage.setItem(CART_KEY, JSON.stringify([])); } catch(e){}
     // only forget the cart token once the server has the order — a local-only
@@ -440,7 +460,7 @@
 
   window.TPRCheckout = {
     STEPS, GOVERNORATES, COUNTRIES, SHIPPING_METHODS, SHIPPING_METHODS_READY, PaymentProviders,
-    loadCart, loadCheckoutState, saveCheckoutState, clearCheckoutState,
+    loadCart, loadCheckoutState, saveCheckoutState, clearCheckoutState, loadSavedProfile,
     loadOrders, getOrder, getLatestOrder, fetchOrder, getOrderAnywhere,
     money, isEmail, isPhone, isFilled,
     checkPromo, calculatePricing, deliveryEstimate, fmtDate,
