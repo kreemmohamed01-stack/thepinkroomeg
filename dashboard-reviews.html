@@ -34,6 +34,12 @@
   .rv-actions .approve{border-color:var(--ok);color:var(--ok);}
   .rv-actions .reject{border-color:var(--err);color:var(--err);}
   .rv-actions .delete{color:var(--ink-soft);}
+  .rv-kind{display:flex;gap:0;margin-bottom:22px;border:1px solid var(--line);border-radius:3px;width:max-content;max-width:100%;overflow:hidden;background:#fff;}
+  .rv-kind button{padding:11px 20px;font-size:11px;letter-spacing:1.4px;color:var(--ink-soft);background:#fff;border:none;cursor:pointer;transition:background .25s,color .25s;}
+  .rv-kind button small{letter-spacing:0;opacity:.7;margin-left:4px;}
+  .rv-kind button.active{background:var(--ink);color:#fff;}
+  .rv-code{font-size:11px;color:var(--ink-soft);margin:-4px 0 10px;}
+  .rv-code b{letter-spacing:1.5px;color:var(--ink);}
 </style>
 </head>
 <body>
@@ -49,6 +55,11 @@
             <svg viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
             REFRESH
           </button>
+        </div>
+
+        <div class="rv-kind" id="rvKind">
+          <button class="active" data-kind="">PRODUCT REVIEWS</button>
+          <button data-kind="experience">ORDER EXPERIENCE <small>(from the thank-you page)</small></button>
         </div>
 
         <div class="rv-tabs">
@@ -71,6 +82,8 @@
 const $ = id => document.getElementById(id);
 const { fmtDate, escHtml, toast } = DashUI;
 let currentStatus = 'pending';
+let currentKind = '';
+const kq = () => currentKind ? '&kind=' + currentKind : '';
 
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.5l3 6.5 7 1-5 5 1.2 7-6.2-3.5-6.2 3.5 1.2-7-5-5 7-1z"/></svg>';
 function stars(n){ let h=''; for(let i=1;i<=5;i++) h += STAR.replace('<svg', `<svg class="${i<=n?'filled':''}"`); return h; }
@@ -79,6 +92,7 @@ function reviewCard(r){
   return `<div class="rv-card" data-id="${r.id}">
     <div class="rv-card-head"><b>${escHtml(r.name)}</b><span>${fmtDate(r.createdAt)}</span></div>
     <p class="rv-card-product">${escHtml(r.productName || r.productId)}</p>
+    ${r.couponCode ? `<p class="rv-code">Reward code: <b>${escHtml(r.couponCode)}</b></p>` : ''}
     <div class="rv-stars">${stars(r.rating)}</div>
     ${r.title ? `<p class="rv-card-title">${escHtml(r.title)}</p>` : ''}
     <p class="rv-card-body">${escHtml(r.body)}</p>
@@ -94,7 +108,7 @@ async function load(){
   const btn = $('rvRefresh');
   btn.classList.add('spin');
   try {
-    const r = await fetch('/api/admin/products?action=reviews&status=' + currentStatus);
+    const r = await fetch('/api/admin/products?action=reviews&status=' + currentStatus + kq());
     if (r.status === 401){ location.href = 'dashboard-login.html'; return; }
     const d = await r.json();
     if (!d.ok) throw new Error(d.error || 'Could not load reviews.');
@@ -120,6 +134,12 @@ document.querySelectorAll('.rv-tab').forEach(tab=>{
   });
 });
 $('rvRefresh').addEventListener('click', load);
+document.querySelectorAll('#rvKind button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('#rvKind button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); currentKind = b.dataset.kind; load();
+  });
+});
 
 $('rvList').addEventListener('click', async (e)=>{
   const btn = e.target.closest('button[data-act]');
@@ -131,12 +151,12 @@ $('rvList').addEventListener('click', async (e)=>{
   try {
     if (act === 'delete'){
       if (!confirm('Delete this review permanently?')) return;
-      const r = await fetch('/api/admin/products?action=review-delete&id=' + id, { method: 'DELETE' });
+      const r = await fetch('/api/admin/products?action=review-delete&id=' + id + kq(), { method: 'DELETE' });
       const d = await r.json();
       if (!d.ok) throw new Error(d.error || 'Delete failed.');
       toast('Review deleted.', 'ok');
     } else {
-      const r = await fetch('/api/admin/products?action=review-moderate', {
+      const r = await fetch('/api/admin/products?action=review-moderate' + kq(), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, status: act })
       });

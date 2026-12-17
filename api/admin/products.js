@@ -141,7 +141,26 @@ async function inventoryLog(req, res) {
   });
 }
 
+async function listExperienceReviews(req, res) {
+  const status = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : '';
+  const rows = status
+    ? await sql`SELECT * FROM experience_reviews WHERE status = ${status} ORDER BY created_at DESC LIMIT 200`
+    : await sql`SELECT * FROM experience_reviews ORDER BY created_at DESC LIMIT 200`;
+  const counts = await sql`SELECT status, count(*)::int AS n FROM experience_reviews GROUP BY status`;
+  const countMap = { pending: 0, approved: 0, rejected: 0 };
+  counts.forEach(c => { countMap[c.status] = c.n; });
+  return res.status(200).json({
+    ok: true, counts: countMap,
+    reviews: rows.map(r => ({
+      id: r.id, orderId: r.order_id, productName: 'Order #' + r.order_id,
+      name: r.name || 'Customer', email: r.email, rating: r.rating, title: '', body: r.comment || '',
+      couponCode: r.coupon_code, status: r.status, createdAt: new Date(r.created_at).getTime()
+    }))
+  });
+}
+
 async function listReviews(req, res) {
+  if (req.query.kind === 'experience') return listExperienceReviews(req, res);
   const status = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : '';
   const rows = status
     ? await sql`SELECT r.*, p.name AS product_name FROM reviews r LEFT JOIN products p ON p.id = r.product_id WHERE r.status = ${status} ORDER BY r.created_at DESC LIMIT 200`
@@ -167,7 +186,9 @@ async function moderateReview(req, res) {
   if (!id) return res.status(400).json({ ok: false, error: 'Missing review id.' });
   if (!['approved', 'rejected', 'pending'].includes(status)) return res.status(400).json({ ok: false, error: 'Invalid status.' });
 
-  const rows = await sql`UPDATE reviews SET status = ${status} WHERE id = ${id} RETURNING id`;
+  const rows = req.query.kind === 'experience'
+    ? await sql`UPDATE experience_reviews SET status = ${status} WHERE id = ${id} RETURNING id`
+    : await sql`UPDATE reviews SET status = ${status} WHERE id = ${id} RETURNING id`;
   if (!rows.length) return res.status(404).json({ ok: false, error: 'Review not found.' });
   return res.status(200).json({ ok: true });
 }
@@ -175,7 +196,9 @@ async function moderateReview(req, res) {
 async function deleteReview(req, res) {
   const id = req.query.id;
   if (!id) return res.status(400).json({ ok: false, error: 'Missing review id.' });
-  const rows = await sql`DELETE FROM reviews WHERE id = ${id} RETURNING id`;
+  const rows = req.query.kind === 'experience'
+    ? await sql`DELETE FROM experience_reviews WHERE id = ${id} RETURNING id`
+    : await sql`DELETE FROM reviews WHERE id = ${id} RETURNING id`;
   if (!rows.length) return res.status(404).json({ ok: false, error: 'Review not found.' });
   return res.status(200).json({ ok: true });
 }
