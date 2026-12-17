@@ -418,6 +418,37 @@ async function sendRewardEmail(to, name, code, pct, days, baseUrl) {
   }
 }
 
+/* Tells the shop (same inbox as the new-order emails) the moment a customer
+   rates their order: stars, comment and the reward code that was issued.
+   Never throws. */
+async function notifyShopReview(info) {
+  const t = getTransporter();
+  if (!t) return { ok: false, error: 'GMAIL_USER / GMAIL_APP_PASSWORD not configured.' };
+  const stars = '\u2605'.repeat(info.rating) + '\u2606'.repeat(5 - info.rating);
+  try {
+    await t.transporter.sendMail({
+      from: `"The Pink Room" <${t.user}>`,
+      to: process.env.SHOP_NOTIFY_EMAIL || t.user,
+      subject: `New review ${stars} · order ${info.orderId}`,
+      html: `<div style="font-family:Arial,Helvetica,sans-serif;background:#efe6d8;padding:24px 14px">
+        <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #d9cdb8;border-radius:6px;overflow:hidden">
+          <div style="background:#1c1a17;padding:20px;text-align:center"><p style="margin:0;font-family:Georgia,serif;font-size:13px;letter-spacing:3px;color:#b8a487">NEW REVIEW</p></div>
+          <div style="padding:22px 24px;font-size:14px;color:#1c1a17;line-height:1.8">
+            <p style="margin:0;font-size:24px;letter-spacing:3px;color:#b8a487">${stars}</p>
+            <p style="margin:12px 0 0"><b>Order:</b> ${escapeHtml(info.orderId)}<br><b>Customer:</b> ${escapeHtml(info.name || '-')}${info.email ? ' · ' + escapeHtml(info.email) : ''}${info.phone ? ' · ' + escapeHtml(info.phone) : ''}</p>
+            ${info.comment ? `<p style="margin:14px 0;padding:12px 14px;background:#efe6d8;border-radius:4px">${escapeHtml(info.comment)}</p>` : ''}
+            <p style="margin:14px 0 0"><b>Reward code issued:</b> ${info.code ? `<span style="font-family:'Courier New',monospace;font-size:18px;letter-spacing:3px;background:#efe6d8;padding:3px 10px;border-radius:3px">${escapeHtml(info.code)}</span> (${info.pct}% · ${info.days} days · single use)` : 'none (this customer already got one)'}</p>
+            <p style="margin:16px 0 0;font-size:12px;color:#8b8173">The review stays hidden on the site until you approve it in the dashboard (Reviews → Order experience).</p>
+          </div>
+        </div>
+      </div>`
+    });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}
+
 /* Sent to every active subscriber when the admin ticks "notify
    subscribers" while saving a product. One send per recipient (not a
    single email with everyone BCC'd — keeps each unsubscribe link
@@ -487,6 +518,6 @@ async function notifyRejectedOrder(order, reason) {
 
 module.exports = {
   notifyOrder, notifyRejectedOrder,
-  sendNewsletterWelcome, notifySubscribersNewProduct, sendRewardEmail,
+  sendNewsletterWelcome, notifySubscribersNewProduct, sendRewardEmail, notifyShopReview,
   unsubscribeToken, verifyUnsubscribeToken
 };

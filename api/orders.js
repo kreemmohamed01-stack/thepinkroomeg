@@ -20,7 +20,7 @@
    ============================================================ */
 
 const { sql } = require('./_lib/db');
-const { notifyOrder, notifyRejectedOrder, sendRewardEmail } = require('./_lib/notify');
+const { notifyOrder, notifyRejectedOrder, sendRewardEmail, notifyShopReview } = require('./_lib/notify');
 const { validateCoupon } = require('./_lib/coupons');
 const { getSetting } = require('./_lib/settings');
 const { getActivePromotions, effectivePrice } = require('./_lib/promotions');
@@ -635,6 +635,9 @@ async function experienceReview(req, res) {
     }
     throw e;
   }
+  // Shop inbox: stars + comment + the code, right away (best effort)
+  const rs = await notifyShopReview({ orderId: o.id, name: o.customer_name, email: o.customer_email, phone: o.customer_phone, rating: r, comment: text, code, pct: REWARD_PCT, days: REWARD_DAYS }).catch(e => ({ ok: false, error: e.message }));
+  if (!rs.ok) console.error('[orders] shop review email failed:', rs.error);
   // Email the code too, so it is not lost if they close the tab. Best effort:
   // a mail failure never undoes the review or the coupon.
   if (code && o.customer_email) {
