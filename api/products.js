@@ -62,6 +62,22 @@ async function listReviews(req, res) {
   });
 }
 
+/* Approved "order experience" reviews for the homepage wall. Only the
+   first name + last initial ever leave the server (no email/phone/order). */
+async function listExperienceReviews(req, res) {
+  if (!sql) return res.status(200).json({ ok: true, reviews: [], average: 0, count: 0 });
+  const rows = await sql`
+    SELECT name, rating, comment, created_at FROM experience_reviews
+    WHERE status = 'approved' ORDER BY created_at DESC LIMIT 40`;
+  const agg = await sql`SELECT count(*)::int AS n, COALESCE(avg(rating),0)::float AS a FROM experience_reviews WHERE status = 'approved'`;
+  const short = n => { const p = String(n || '').trim().split(/\s+/); return p.length > 1 ? p[0] + ' ' + p[p.length - 1].charAt(0) + '.' : (p[0] || ''); };
+  res.setHeader('Vercel-CDN-Cache-Control', 'max-age=60, stale-while-revalidate=600');
+  return res.status(200).json({
+    ok: true, count: agg[0].n, average: agg[0].a,
+    reviews: rows.map(r => ({ name: short(r.name), rating: r.rating, comment: r.comment || '', createdAt: new Date(r.created_at).getTime() }))
+  });
+}
+
 async function submitReview(req, res) {
   if (!sql) return res.status(500).json({ ok: false, error: 'Database is not configured.' });
   let body = req.body;
@@ -195,6 +211,11 @@ module.exports = async (req, res) => {
     if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return res.status(405).json({ ok: false, error: 'Method not allowed.' }); }
     try { return await listReviews(req, res); }
     catch (e) { console.error('[products] reviews error:', e); return res.status(500).json({ ok: false, error: 'Could not load reviews.' }); }
+  }
+  if (action === 'experience-reviews') {
+    if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return res.status(405).json({ ok: false, error: 'Method not allowed.' }); }
+    try { return await listExperienceReviews(req, res); }
+    catch (e) { console.error('[products] experience reviews error:', e); return res.status(200).json({ ok: true, reviews: [], average: 0, count: 0 }); }
   }
   if (action === 'review') {
     if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ ok: false, error: 'Method not allowed.' }); }

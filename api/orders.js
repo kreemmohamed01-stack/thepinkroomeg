@@ -569,6 +569,75 @@ async function abandonedCartRoute(req, res, action) {
   return null;
 }
 
+/* ---------- "rate your experience" -> next-order coupon ----------
+   POST /api/orders?action=experience-review  { orderId, rating, comment }
+   The thank-you page calls this once per order. We trust nothing from the
+   browser except the order id: name/email/phone come from the saved order,
+   the coupon is generated here, and UNIQUE(order_id) + a per-customer
+   check stop anyone farming codes. */
+const REWARD_PCT = 5;
+const REWARD_DAYS = 30;
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function makeRewardCode() {
+  const b = crypto.randomBytes(6);
+  let s = '';
+  for (let i = 0; i < 6; i++) s += CODE_CHARS[b[i] % CODE_CHARS.length];
+  return 'PINK-' + s;
+}
+
+async function experienceReview(req, res) {
+  if (!sql) return res.status(500).json({ ok: false, error: 'Database is not configured.' });
+  let body = req.body;
+  if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { return res.status(400).json({ ok: false, error: 'Invalid JSON body.' }); } }
+  const { orderId, rating, comment } = body || {};
+  const r = Math.round(Number(rating));
+  if (!orderId) return res.status(400).json({ ok: false, error: 'Missing order.' });
+  if (!r || r < 1 || r > 5) return res.status(400).json({ ok: false, error: 'Please choose 1-5 stars.' });
+  const text = comment ? String(comment).trim().slice(0, 1000) : '';
+
+  const orders = await sql`SELECT id, customer->>'name' AS customer_name, customer_email, customer_phone FROM orders WHERE id = ${String(orderId)}`;
+  if (!orders.length) return res.status(404).json({ ok: false, error: 'Order not found.' });
+  const o = orders[0];
+
+  // already reviewed this order -> hand back the same code instead of a new one
+  const prev = await sql`SELECT coupon_code FROM experience_reviews WHERE order_id = ${o.id}`;
+  if (prev.length) return res.status(200).json({ ok: true, code: prev[0].coupon_code, pct: REWARD_PCT, again: true });
+
+  // one reward per customer (same email or phone), not one per order
+  const dup = await sql`
+    SELECT coupon_code FROM experience_reviews
+    WHERE coupon_code IS NOT NULL AND ((${o.customer_email}::text IS NOT NULL AND email = ${o.customer_email}) OR (${o.customer_phone}::text IS NOT NULL AND phone = ${o.customer_phone}))
+    LIMIT 1`;
+  const rewarded = !dup.length;
+
+  let code = null;
+  if (rewarded) {
+    const expires = new Date(Date.now() + REWARD_DAYS * 86400000).toISOString();
+    for (let i = 0; i < 5 && !code; i++) {
+      const c = makeRewardCode();
+      const ins = await sql`
+        INSERT INTO coupons (code, type, value, label, usage_limit, expires_at, active)
+        VALUES (${c}, 'percent', ${REWARD_PCT}, ${REWARD_PCT + '% thank-you discount'}, 1, ${expires}, true)
+        ON CONFLICT (code) DO NOTHING RETURNING code`;
+      if (ins.length) code = c;
+    }
+  }
+
+  try {
+    await sql`
+      INSERT INTO experience_reviews (order_id, name, email, phone, rating, comment, coupon_code)
+      VALUES (${o.id}, ${o.customer_name}, ${o.customer_email}, ${o.customer_phone}, ${r}, ${text || null}, ${code})`;
+  } catch (e) {
+    if (e && e.code === '23505') { // double-click / second tab won the race
+      const again = await sql`SELECT coupon_code FROM experience_reviews WHERE order_id = ${o.id}`;
+      if (code) await sql`DELETE FROM coupons WHERE code = ${code}`;
+      return res.status(200).json({ ok: true, code: again.length ? again[0].coupon_code : null, pct: REWARD_PCT, again: true });
+    }
+    throw e;
+  }
+  return res.status(200).json({ ok: true, code, pct: REWARD_PCT, days: REWARD_DAYS, rewarded });
+}
+
 module.exports = async (req, res) => {
   const action = req.query.action;
   if (action && action.startsWith('cart-')) {
@@ -583,6 +652,11 @@ module.exports = async (req, res) => {
   if (req.query.action === 'paymob-webhook') {
     if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ ok: false, error: 'Method not allowed.' }); }
     return paymobWebhook(req, res);
+  }
+  if (req.query.action === 'experience-review') {
+    if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ ok: false, error: 'Method not allowed.' }); }
+    try { return await experienceReview(req, res); }
+    catch (e) { console.error('[orders] experience-review error:', e); return res.status(500).json({ ok: false, error: 'Could not save your review.' }); }
   }
   if (req.query.action === 'validate-coupon') {
     if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ ok: false, error: 'Method not allowed.' }); }
