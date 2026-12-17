@@ -338,3 +338,25 @@ INSERT INTO settings (key, value) VALUES (
   'abandoned_cart',
   '{"enabled":true,"delay1Hours":0.5,"delay2Hours":24,"delay3Hours":72,"discountPercent":0,"discountValidDays":3,"channels":{"email":true,"whatsapp":true}}'::jsonb
 ) ON CONFLICT (key) DO NOTHING;
+
+
+-- ------------------------------------------------------------
+-- experience_reviews — the "rate your order experience" card on the
+-- thank-you page. One per order (UNIQUE order_id). Rewarded with a
+-- single-use coupon (generated into `coupons`) for the NEXT order.
+-- Moderated like product reviews before it is shown publicly.
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS experience_reviews (
+  id           bigserial PRIMARY KEY,
+  order_id     text NOT NULL UNIQUE,
+  name         text,
+  email        text,
+  phone        text,
+  rating       integer NOT NULL,
+  comment      text,
+  coupon_code  text,
+  status       text NOT NULL DEFAULT 'pending',   -- pending | approved | rejected
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_exp_reviews_email ON experience_reviews (email);
+CREATE INDEX IF NOT EXISTS idx_exp_reviews_phone ON experience_reviews (phone);
