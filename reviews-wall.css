@@ -95,3 +95,9 @@
   .rvw-card,.rvw-agg,.rvw-empty p,.rvw-empty .rvw-btn{opacity:1;transform:none;}
   .rvw-title .ln > span{transform:none;} .rvw-st .f.on{transform:none;}
 }
+
+/* Arabic: no letter-spacing (it breaks the joins) and room for descenders in the masked title lines */
+html[lang="ar"] .rvw *{letter-spacing:0 !important;}
+html[lang="ar"] .rvw-title{line-height:1.25;letter-spacing:0;}
+html[lang="ar"] .rvw-title .ln{padding-bottom:.22em;}
+html[lang="ar"] .rvw-bgword{letter-spacing:0 !important;}

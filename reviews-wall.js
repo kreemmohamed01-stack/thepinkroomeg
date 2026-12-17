@@ -136,12 +136,18 @@
     }
   }
 
-  var SAMPLE = [
+  var SAMPLE_TXT = AR ? [
+    ['نموذج أ.', 5, 'نص تجريبي فقط، بيوضح شكل الرأي الحقيقي على الحائط لما عميلة تكتب رأيها.'],
+    ['نموذج ب.', 5, 'الكروت دي بتتشال تلقائياً أول ما أول رأي حقيقي يتوافق عليه من الداشبورد.'],
+    ['نموذج ج.', 4, 'كارت تجريبي لمعاينة التصميم، وما بيظهرش للزوار أبداً.'],
+    ['نموذج د.', 5, 'جرّبي تسحبي الشريط وتقفي على الكروت وتستخدمي الأسهم.']
+  ] : [
     ['Sample A.', 5, 'Preview text only — this card shows how a real review will look on the wall.'],
     ['Sample B.', 5, 'Replaced automatically once the first real review is approved in the dashboard.'],
     ['Sample C.', 4, 'Sample card for design preview. Never shown to customers.'],
     ['Sample D.', 5, 'Drag the rail, hover the cards, use the arrows.']
-  ].map(function (s, i) { return { name: s[0], rating: s[1], comment: s[2], createdAt: Date.now() - i * 864e5 * 9 }; });
+  ];
+  var SAMPLE = SAMPLE_TXT.map(function (s, i) { return { name: s[0], rating: s[1], comment: s[2], createdAt: Date.now() - i * 864e5 * 9 }; });
 
   var preview = /[?&]reviewsPreview=1/.test(location.search);
   fetch('/api/products?action=experience-reviews').then(function (r) { return r.json(); }).then(function (d) {
