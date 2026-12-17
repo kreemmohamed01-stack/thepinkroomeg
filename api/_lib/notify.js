@@ -55,6 +55,17 @@ async function getEmailLog(limit) {
   } catch (e) { return []; }
 }
 
+/* HTML-only emails from a fresh Gmail sender are far more likely to land in
+   Spam. Every customer email also carries a plain-text twin and a Reply-To. */
+function htmlToText(html) {
+  return String(html || '')
+    .replace(/<(style|script)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<\/(p|div|tr|h1|h2|h3|li)>|<br\s*\/?>/gi, '\n')
+    .replace(/<\/t[dh]>/gi, '  ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&middot;/g, '·').replace(/&minus;/g, '-').replace(/&rarr;/g, '→').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
 const money = (n) => 'EGP ' + Math.round(Number(n) || 0).toLocaleString('en-US');
 const GOLD = '#c9a97c';
 const INK = '#1c1a17';
@@ -272,7 +283,9 @@ async function sendEmails(order, tpl, storeSettings) {
       from: `"The Pink Room" <${user}>`,
       to: order.customer.email,
       subject: fillTemplate(tpl.customerEmailSubject, vars),
-      html: customerEmailHtml(order, tpl, storeSettings)
+      replyTo: shopTo,
+      html: customerEmailHtml(order, tpl, storeSettings),
+      text: htmlToText(customerEmailHtml(order, tpl, storeSettings))
     }).then(() => ({ ok: true })).catch(e => ({ ok: false, error: e.message }));
   } else {
     results.customerEmail = { ok: false, error: 'No customer email provided.' };
@@ -431,7 +444,9 @@ async function sendRewardEmailRaw(to, name, code, pct, days, baseUrl) {
     await t.transporter.sendMail({
       from: `"The Pink Room" <${t.user}>`,
       to,
+      replyTo: process.env.SHOP_NOTIFY_EMAIL || t.user,
       subject: `شكراً لرأيك · Your ${pct}% thank-you code`,
+      text: `شكراً ${first} على تقييمك. كود الخصم ${pct}% على طلبك الجاي: ${code} (صالح ${days} يوم، لمرة واحدة).\n\nThank you for rating your order. Your ${pct}% code for your next order: ${code} (valid ${days} days, single use).\n\n${shop}/shop.html`,
       html: `<div style="font-family:Arial,Helvetica,sans-serif;background:#efe6d8;padding:28px 16px">
         <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #d9cdb8;border-radius:6px;overflow:hidden">
           <div style="background:#1c1a17;padding:26px 24px;text-align:center">
