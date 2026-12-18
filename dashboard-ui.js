@@ -351,7 +351,7 @@
         lastSeenId = d.latest.id;
       } catch(e){ /* try again next minute */ }
     }
-    function startFallbackPoll(){ if (pollTimer) return; pollLatest(); pollTimer = setInterval(pollLatest, 60000); }
+    function startFallbackPoll(){ if (pollTimer) return; pollLatest(); pollTimer = setInterval(pollLatest, 600000); }
     function stopFallbackPoll(){ if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
 
     /* ---------- sidebar button ---------- */

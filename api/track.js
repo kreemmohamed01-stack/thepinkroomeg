@@ -15,6 +15,8 @@ module.exports = async (req, res) => {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed.' });
   }
+  // Paused to save the Neon monthly compute allowance; resumes by itself.
+  if (Date.now() < Date.parse('2027-01-01T00:00:00Z')) return res.status(200).json({ ok: true, paused: true });
   if (!sql) return res.status(200).json({ ok: true }); // fail silently — never break the site over analytics
 
   let body = req.body;

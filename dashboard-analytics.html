@@ -227,7 +227,7 @@ function liveTick(){
 }
 function startLivePolling(){
   if (liveTimer) return;
-  liveTimer = setInterval(liveTick, 30000);
+  liveTimer = setInterval(liveTick, 300000);
 }
 function stopLivePolling(){ if (liveTimer) clearInterval(liveTimer); liveTimer = null; }
 ['pointerdown','keydown','scroll','touchstart'].forEach(ev => addEventListener(ev, ()=>{

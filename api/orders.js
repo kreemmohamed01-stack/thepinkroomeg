@@ -687,7 +687,7 @@ module.exports = async (req, res) => {
       // asked on every page that shows the bag — let Vercel's edge serve it
       // for 5 min so page views don't each wake the database. Vercel's own
       // header, because vercel.json sets no-store on Cache-Control for /api/*.
-      res.setHeader('Vercel-CDN-Cache-Control', 'max-age=300, stale-while-revalidate=86400');
+      res.setHeader('Vercel-CDN-Cache-Control', 'max-age=3600, stale-while-revalidate=86400');
       return res.status(200).json({ ok: true, methods });
     } catch (e) {
       console.error('[orders] shipping-methods error:', e);

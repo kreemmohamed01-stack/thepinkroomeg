@@ -7,7 +7,7 @@ on:
   schedule:
     # hourly: each tick wakes the database for ~5 min, so every 10 min kept it
     # awake around the clock at night. Daytime visits run reminders anyway.
-    - cron: "17 * * * *"
+    - cron: "17 */3 * * *"
   workflow_dispatch:
 jobs:
   tick:

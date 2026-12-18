@@ -71,7 +71,7 @@ async function listExperienceReviews(req, res) {
     WHERE status = 'approved' ORDER BY created_at DESC LIMIT 40`;
   const agg = await sql`SELECT count(*)::int AS n, COALESCE(avg(rating),0)::float AS a FROM experience_reviews WHERE status = 'approved'`;
   const short = n => { const p = String(n || '').trim().split(/\s+/); return p.length > 1 ? p[0] + ' ' + p[p.length - 1].charAt(0) + '.' : (p[0] || ''); };
-  res.setHeader('Vercel-CDN-Cache-Control', 'max-age=60, stale-while-revalidate=600');
+  res.setHeader('Vercel-CDN-Cache-Control', 'max-age=21600, stale-while-revalidate=86400');
   return res.status(200).json({
     ok: true, count: agg[0].n, average: agg[0].a,
     reviews: rows.map(r => ({ name: short(r.name), rating: r.rating, comment: r.comment || '', createdAt: new Date(r.created_at).getTime() }))
