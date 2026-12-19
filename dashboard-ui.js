@@ -145,16 +145,28 @@
      Every dashboard page calls DashUI.requireAuth(username => { ...init the page... }).
      Redirects to login if not signed in; never resolves in that case. */
   async function requireAuth(onReady){
+    let d;
     try {
-      const r = await fetch('/api/admin/auth?action=session');
-      const d = await r.json();
+      const r = await fetch('/api/admin/auth?action=session', { cache: 'no-store', credentials: 'same-origin' });
+      d = await r.json();
+    } catch(e){
+      // Network/server hiccup: do NOT bounce to login (that looks like "pages won't load").
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(28,26,23,.92);color:#fff;font-family:Poppins,sans-serif;text-align:center;padding:24px';
+      box.innerHTML = '<div><p style="font-size:16px;margin:0 0 6px">Could not reach the server.</p><p style="font-size:13px;opacity:.7;margin:0 0 16px">Check your connection, then try again.</p><button id="dbRetry" style="padding:10px 22px;border:0;border-radius:6px;background:#fff;color:#1c1a17;font-weight:600;cursor:pointer">RETRY</button></div>';
+      document.body.appendChild(box);
+      $('dbRetry').addEventListener('click', () => location.reload());
+      return;
+    }
+    try {
       if (!d.signedIn){ location.href = 'dashboard-login.html'; return; }
       const el = $('dbUsername');
       if (el) el.textContent = d.username || '';
       ALERTS.init();
       if (typeof onReady === 'function') onReady(d.username);
     } catch(e){
-      location.href = 'dashboard-login.html';
+      console.error('Dashboard init failed:', e);
+      toast('Page failed to start: ' + (e && e.message || e), 'bad');
     }
   }
 
