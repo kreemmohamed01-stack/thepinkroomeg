@@ -35,7 +35,7 @@
   var flushed = false;
   var pending = [];
 
-  function post(type, extra){ if (Date.now() < Date.parse('2027-01-01T00:00:00Z')) return; // tracking paused, see api/track.js
+  function post(type, extra){
     try {
       fetch('/api/track', {
         method: 'POST',
