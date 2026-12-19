@@ -152,6 +152,15 @@
       ]
     },
     {
+      "source": "/(dashboard.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
       "source": "/dashboard-sw.js",
       "headers": [
         {
