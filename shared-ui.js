@@ -240,7 +240,7 @@ window.tprFromLabel = function(){ return document.documentElement.lang === 'ar' 
           <span class="tpr-menu-xmas-txt"><b>${t('christmas')}</b><em>${t('shopTheCollection')} <i>&rsaquo;</i></em></span>
         </a>
         <a href="category.html?cat=ramadan" class="tpr-menu-ramadan" aria-label="${t('ramadan')}">
-          <img src="categ photos/ramadan-decor-banner-v2.webp" alt="" width="1181" height="402" decoding="async">
+          <img data-src="categ photos/ramadan-decor-banner-v3-700.webp" alt="" width="1181" height="402" decoding="async">
         </a>
         <a href="category.html?cat=all">${t('shopAll')}</a>
         <a href="category.html?cat=paintings">${t('paintings')}</a>
@@ -396,6 +396,24 @@ window.tprFromLabel = function(){ return document.documentElement.lang === 'ar' 
 
   overlay.addEventListener('click', closeAll);
   // these three only exist when the shared navbar is injected (i.e. not on the homepage)
+  /* The seasonal menu artwork only downloads when the visitor reaches for the
+     menu (finger/cursor on the button), not on every page view. */
+  function loadMenuArt(){
+    if (!menu || menu.classList.contains('art')) return;
+    menu.classList.add('art');
+    menu.querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; });
+  }
+  ['pointerenter','touchstart','focus'].forEach(ev => { const b = $('tprMenuBtn'); if (b) b.addEventListener(ev, loadMenuArt, { passive:true }); });
+  if (menu) new MutationObserver(()=>{ if (menu.classList.contains('open')) loadMenuArt(); }).observe(menu, { attributes:true, attributeFilter:['class'] });
+  /* Browsers that support it fetch the next page's HTML while the link is being
+     hovered/pressed, so shop and product pages open almost at once. Prefetch
+     only — nothing runs, so analytics and the pixel are not affected. */
+  if (HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')){
+    const sr = document.createElement('script'); sr.type = 'speculationrules';
+    sr.textContent = JSON.stringify({ prefetch:[{ source:'document', eagerness:'moderate',
+      where:{ href_matches:['/','/index*','/category*','/product*','/shop*','/wishlist*'] } }] });
+    document.head.appendChild(sr);
+  }
   on('tprMenuBtn',   'click', ()=> open(menu));
   on('tprCartBtn',   'click', ()=> { renderCart(); open(cartEl); });
   on('tprSearchBtn', 'click', ()=> { open(searchEl); setTimeout(()=> $('tprSearchInput').focus(), 350); });

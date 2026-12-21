@@ -11,7 +11,7 @@
 (function(){try{var l=localStorage.getItem('tpr_lang')==='ar'?'ar':'en';
 var d=document.documentElement;d.lang=l;d.dir=l==='ar'?'rtl':'ltr';
 /* Arabic font: only Arabic visitors need it, and loaded non-blocking */
-if(l==='ar'){var f=document.createElement('link');f.rel='stylesheet';f.href='https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap';document.head.appendChild(f);}}catch(e){}})();
+if(l==='ar'){var f=document.createElement('link');f.rel='stylesheet';f.href='/fonts/cairo.css';document.head.appendChild(f);}}catch(e){}})();
 </script>
 <!-- Meta Pixel Code -->
 <script>
@@ -76,12 +76,24 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://thepinkroomeg.com/logo-footer-new.png">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap"></noscript>
-<link rel="stylesheet" href="shared-ui.css?v=ram7">
+<!-- Fonts served from this site (fonts/): no third-party round-trips -->
+<script>
+/* the "all products" header photo is on screen straight away: start it with the page */
+(function(){try{var q=new URLSearchParams(location.search),c=q.get('cat')||'all';if(c==='all'||q.get('room'))document.documentElement.classList.add('has-tabs');if(c==='all'&&!q.get('room')){var l=document.createElement('link');l.rel='preload';l.as='image';l.href='collectionnnn/pinksummer.webp';document.head.appendChild(l);}}catch(e){}})();
+</script>
+<style>
+@font-face {font-family: 'Playfair Display';font-style: italic;font-weight: 400;font-display: swap;src: url(/fonts/PlayfairDisplay-italic.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Playfair Display';font-style: normal;font-weight: 400;font-display: swap;src: url(/fonts/PlayfairDisplay.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Playfair Display';font-style: normal;font-weight: 500;font-display: swap;src: url(/fonts/PlayfairDisplay.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Poppins';font-style: normal;font-weight: 300;font-display: swap;src: url(/fonts/Poppins-300.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Poppins';font-style: normal;font-weight: 400;font-display: swap;src: url(/fonts/Poppins-400.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Poppins';font-style: normal;font-weight: 500;font-display: swap;src: url(/fonts/Poppins-500.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Poppins';font-style: normal;font-weight: 600;font-display: swap;src: url(/fonts/Poppins-600.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+</style>
+<!-- product data starts downloading with the page instead of after all scripts (consumed by catalog.js) -->
+<link rel="preload" as="fetch" href="/api/products" crossorigin="anonymous">
+<link rel="preload" as="fetch" href="/api/products?action=site-structure" crossorigin="anonymous">
+<link rel="stylesheet" href="shared-ui.css?v=perf1">
 <style>
   :root{
     --cream:#f5f0e8;
@@ -222,6 +234,9 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
     overflow-x:auto;scrollbar-width:none;
   }
   .subnav::-webkit-scrollbar{display:none;}
+  /* hold the space until the script fills these in, so the page doesn't jump */
+  .crumb:empty::before{content:'\00a0';}
+  .has-tabs .subnav:empty{min-height:57px;}
   .subnav a{
     position:relative;
     padding:18px 0;
@@ -658,6 +673,7 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
 
     .subnav{padding:0 20px;gap:26px;}
     .subnav a{font-size:15px;padding:16px 0;}
+    .has-tabs .subnav:empty{min-height:55px;}
 
     .toolbar{padding:16px 20px;}
     .toolbar-right{display:none;}
@@ -859,9 +875,9 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
   </a>
 
 <script src="analytics.js"></script>
-<script src="catalog.js?v=ram7"></script>
-<script src="i18n.js?v=ram7"></script>
-<script src="shared-ui.js?v=ram7"></script>
+<script src="catalog.js?v=perf1"></script>
+<script src="i18n.js?v=perf1"></script>
+<script src="shared-ui.js?v=perf1"></script>
 <script>
 if (window.TPR_I18N) window.TPR_I18N.applyStaticTranslations();
 const t = window.TPR_I18N ? window.TPR_I18N.t : function(k){ return k; };
@@ -957,7 +973,7 @@ if ((params.get('q') || '').trim()){
   document.getElementById('catDesc').textContent = t('catLimitedOfferDesc');
   document.querySelector('.cat-eyebrow').textContent = t('catLimitedOfferEyebrow');
 }
-document.getElementById('catHeroImg').style.backgroundImage = `url('${category.hero}')`;
+document.getElementById('catHeroImg').style.backgroundImage = `url('${tprHero(category.hero)}')`;
 // Christmas: the whole header becomes the festive red banner (same art as the menu card)
 if (catSlug === 'christmas-decor') document.querySelector('.cat-head').classList.add('is-xmas');
 if (catSlug === 'ramadan') {
@@ -1256,6 +1272,8 @@ function clearAllFilters(){
 function money(n){ return 'EGP ' + n.toLocaleString(); }
 
 function cardMarkup(p, i){
+  // the first row is on screen straight away — don't make it wait for lazy-loading
+  const eager = state.page === 1 && i < (innerWidth <= 760 ? 2 : 4);
   const oos = window.TPR && window.TPR.isOutOfStock ? window.TPR.isOutOfStock(p) : false;
   const tag = oos ? `<span class="card-tag soldout">${t('soldOut')}</span>`
             : p.salePrice ? `<span class="card-tag sale">${t('saleTag')}</span>`
@@ -1274,7 +1292,7 @@ function cardMarkup(p, i){
       <button class="card-wish ${window.TPR && window.TPR.isWished(p.id) ? 'liked' : ''}" aria-label="Add to wishlist" data-id="${p.id}">
         <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
       </button>
-      <img src="${window.tprThumb ? window.tprThumb(p.images[0], 500) : p.images[0]}" alt="${p.name}" loading="lazy" decoding="async" style="${p.imageFocus && p.imageFocus[p.images[0]] ? `object-position:${p.imageFocus[p.images[0]]}` : ''}">
+      <img src="${window.tprThumb ? window.tprThumb(p.images[0], 500) : p.images[0]}" alt="${p.name}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" style="${p.imageFocus && p.imageFocus[p.images[0]] ? `object-position:${p.imageFocus[p.images[0]]}` : ''}">
       ${addBtn}
     </div>
     <h3 class="card-name">${p.name}</h3>
@@ -1326,6 +1344,7 @@ function render(){
   document.getElementById('prodCount').textContent = filtered.length;
 
   const grid  = document.getElementById('productGrid');
+  grid.classList.add('ready');
   const empty = document.getElementById('emptyState');
 
   if (!filtered.length){

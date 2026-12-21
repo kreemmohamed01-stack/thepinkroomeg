@@ -152,6 +152,45 @@
       ]
     },
     {
+      "source": "/:path*.css",
+      "has": [
+        {
+          "type": "query",
+          "key": "v"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=600, s-maxage=3600"
+        }
+      ]
+    },
+    {
+      "source": "/:path*.js",
+      "has": [
+        {
+          "type": "query",
+          "key": "v"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=600, s-maxage=3600"
+        }
+      ]
+    },
+    {
+      "source": "/fonts/cairo.css",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    },
+    {
       "source": "/(dashboard.*)",
       "headers": [
         {
