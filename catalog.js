@@ -51,6 +51,17 @@ function tprThumb(url, width){
 }
 window.tprThumb = tprThumb;
 
+/* Category/room header photos: the .jpg paths saved here and in the dashboard
+   all have a much lighter .webp twin on disk — use it. Anything not in this
+   list (e.g. a new path typed in the dashboard) is returned untouched. */
+const HERO_WEBP = /^(categ photos\/(painting|accessories|lighting|furniture|wall art|sale|plants)-upscaled-2x|categ photos\/christmas-decor|rooms\/(livingroom|bedroom|diningarea|entrance|bathroom|outdoor)-upscaled-4x|collectionnnn\/pinksummer)\.jpe?g$/;
+function tprHero(path){
+  const p = String(path || '').replace(/^\.?\//, '');
+  if (p === 'categ photos/ramadan-decor-v2.webp') return 'categ photos/ramadan-decor-v3.webp';
+  return HERO_WEBP.test(p) ? p.replace(/\.jpe?g$/, '.webp') : path;
+}
+window.tprHero = tprHero;
+
 const CATEGORIES = {
   'paintings': {
     name: 'Paintings',

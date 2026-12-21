@@ -124,11 +124,11 @@
 
     // cursor bubble follows with easing, only over the rail on desktop
     if (fine && cur) {
-      var tx = 0, ty = 0, x = 0, y = 0, on = false;
-      rail.addEventListener('mouseenter', function () { on = true; cur.classList.add('show'); });
+      var tx = 0, ty = 0, x = 0, y = 0, on = false, run = false; // loop runs only while the bubble moves
+      rail.addEventListener('mouseenter', function () { on = true; cur.classList.add('show'); if (!run) { run = true; requestAnimationFrame(loop); } });
       rail.addEventListener('mouseleave', function () { on = false; cur.classList.remove('show'); });
       rail.addEventListener('mousemove', function (e) { tx = e.clientX; ty = e.clientY; });
-      (function loop() { x += (tx - x) * .18; y += (ty - y) * .18; cur.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + (on ? 1 : .3) + ')'; requestAnimationFrame(loop); })();
+      function loop() { x += (tx - x) * .18; y += (ty - y) * .18; cur.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + (on ? 1 : .3) + ')'; if (on || Math.abs(tx - x) > .5 || Math.abs(ty - y) > .5) requestAnimationFrame(loop); else run = false; }
       [prev, next].forEach(function (b) {
         b.addEventListener('mousemove', function (e) { var r = b.getBoundingClientRect(); b.style.transform = 'translate(' + ((e.clientX - r.left - r.width / 2) * .25) + 'px,' + ((e.clientY - r.top - r.height / 2) * .25) + 'px)'; });
         b.addEventListener('mouseleave', function () { b.style.transform = ''; });

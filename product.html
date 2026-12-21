@@ -10,7 +10,7 @@
 (function(){try{var l=localStorage.getItem('tpr_lang')==='ar'?'ar':'en';
 var d=document.documentElement;d.lang=l;d.dir=l==='ar'?'rtl':'ltr';
 /* Arabic font: only Arabic visitors need it, and loaded non-blocking */
-if(l==='ar'){var f=document.createElement('link');f.rel='stylesheet';f.href='https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap';document.head.appendChild(f);}}catch(e){}})();
+if(l==='ar'){var f=document.createElement('link');f.rel='stylesheet';f.href='/fonts/cairo.css';document.head.appendChild(f);}}catch(e){}})();
 </script>
 <!-- Meta Pixel Code -->
 <script>
@@ -74,12 +74,20 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
 <meta property="og:site_name" content="The Pink Room">
 <meta name="twitter:card" content="summary_large_image">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap"></noscript>
-<link rel="stylesheet" href="shared-ui.css?v=ram7">
+<!-- Fonts served from this site (fonts/): no third-party round-trips -->
+<style>
+@font-face {font-family: 'Playfair Display';font-style: italic;font-weight: 400;font-display: swap;src: url(/fonts/PlayfairDisplay-italic.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Playfair Display';font-style: normal;font-weight: 400;font-display: swap;src: url(/fonts/PlayfairDisplay.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Playfair Display';font-style: normal;font-weight: 500;font-display: swap;src: url(/fonts/PlayfairDisplay.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Poppins';font-style: normal;font-weight: 300;font-display: swap;src: url(/fonts/Poppins-300.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Poppins';font-style: normal;font-weight: 400;font-display: swap;src: url(/fonts/Poppins-400.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Poppins';font-style: normal;font-weight: 500;font-display: swap;src: url(/fonts/Poppins-500.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Poppins';font-style: normal;font-weight: 600;font-display: swap;src: url(/fonts/Poppins-600.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+</style>
+<!-- product data starts downloading with the page instead of after all scripts (consumed by catalog.js) -->
+<link rel="preload" as="fetch" href="/api/products" crossorigin="anonymous">
+<link rel="preload" as="fetch" href="/api/products?action=site-structure" crossorigin="anonymous">
+<link rel="stylesheet" href="shared-ui.css?v=perf1">
 <style>
   :root{
     --cream:#f5f0e8;
@@ -579,9 +587,9 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
   <div id="pdpRoot"></div>
 
 <script src="analytics.js"></script>
-<script src="catalog.js?v=ram7"></script>
-<script src="i18n.js?v=ram7"></script>
-<script src="shared-ui.js?v=ram7"></script>
+<script src="catalog.js?v=perf1"></script>
+<script src="i18n.js?v=perf1"></script>
+<script src="shared-ui.js?v=perf1"></script>
 <script>
 if (window.TPR_I18N) window.TPR_I18N.applyStaticTranslations();
 const t = window.TPR_I18N ? window.TPR_I18N.t : function(k){ return k; };
@@ -593,6 +601,9 @@ const t = window.TPR_I18N ? window.TPR_I18N.t : function(k){ return k; };
 /* Gallery thumbnails are ~70px on screen, so requesting the full-size image
    for each one wastes most of what it downloads. tprThumb narrows Cloudinary
    URLs to the width actually needed; anything else passes through untouched. */
+/* One width for the main photo AND the phone swipe track, so both ask for the
+   same URL (one download) and phones never pull the full-size original. */
+const GAL_W = innerWidth <= 760 ? 900 : 1200;
 function thumbSrc(src, w){
   return (window.tprThumb ? window.tprThumb(src, w) : src);
 }
@@ -873,11 +884,11 @@ function buildPage(p){
         <button class="gal-zoom" id="galZoom" aria-label="Zoom">${ICON.zoom}</button>
         ${imgs.length > 1 ? `<button class="gal-arrow prev" id="galPrev" aria-label="Previous image">${ICON.prev}</button>
         <button class="gal-arrow next" id="galNext" aria-label="Next image">${ICON.next}</button>` : ''}
-        <img id="galImg" src="${thumbSrc(imgs[0],1200)}" alt="${p.name}" fetchpriority="high" decoding="async">
+        <img id="galImg" src="${thumbSrc(imgs[0], GAL_W)}" alt="${p.name}" fetchpriority="high" decoding="async">
       </div>
 
       <div class="gal-swipe" id="galSwipe">
-        ${imgs.map((src,i)=>`<div><img src="${src}" alt="${p.name} ${isDim(i)?'dimensions':''}" class="${isDim(i)?'contain':''}" ${i===0?'fetchpriority="high"':'loading="lazy"'} decoding="async"></div>`).join('')}
+        ${imgs.map((src,i)=>`<div><img src="${thumbSrc(src, GAL_W)}" alt="${p.name} ${isDim(i)?'dimensions':''}" class="${isDim(i)?'contain':''}" ${i===0?'fetchpriority="high"':'loading="lazy"'} decoding="async"></div>`).join('')}
       </div>
 
       <div class="gal-thumbs" id="galThumbs">
@@ -994,7 +1005,7 @@ function buildPage(p){
             ${p.dimensions && p.dimensions.note ? `<div class="spec-row"><dt>${t('specNote')}</dt><dd>${p.dimensions.note}</dd></div>` : ''}
           </dl>
         </div>
-        ${imgs[1] ? `<div class="dim-img"><img src="${imgs[1]}" alt="${p.name} dimensions"></div>` : ''}
+        ${imgs[1] ? `<div class="dim-img"><img src="${thumbSrc(imgs[1], 900)}" alt="${p.name} dimensions" loading="lazy" decoding="async"></div>` : ''}
       </div>` : ''}
 
       ${(p.material || p.color) ? `<div class="tab-panel" data-p="material">
@@ -1246,7 +1257,15 @@ function wireGallery(initialImgs, isDim, altName){
 
   function renderThumbsAndSwipe(){
     thumbsWrap.innerHTML = imgs.map((src,i)=>`<button class="gal-thumb ${isDim(i)?'contain':''}" data-i="${i}"><img src="${thumbSrc(src,160)}" alt="View ${i+1}" loading="lazy" decoding="async"></button>`).join('');
-    if (swipe) swipe.innerHTML = imgs.map((src,i)=>`<div><img src="${src}" alt="${altName} ${isDim(i)?'dimensions':''}" class="${isDim(i)?'contain':''}" ${i===0?'':'loading="lazy"'} decoding="async"></div>`).join('');
+    if (swipe){
+      swipe.innerHTML = imgs.map((src,i)=>`<div><img ${i===0?'src':'data-src'}="${thumbSrc(src, GAL_W)}" alt="${altName} ${isDim(i)?'dimensions':''}" class="${isDim(i)?'contain':''}" ${i===0?'fetchpriority="high"':'loading="lazy"'} decoding="async"></div>`).join('');
+      // the other photos wait for the first one (or the first swipe), so it shows sooner
+      const rest = () => swipe.querySelectorAll('img[data-src]').forEach(im => { im.src = im.dataset.src; im.removeAttribute('data-src'); });
+      const first = swipe.querySelector('img');
+      if (!first || (first.complete && first.naturalWidth)) rest();
+      else { first.addEventListener('load', rest, { once:true }); first.addEventListener('error', rest, { once:true }); }
+      swipe.addEventListener('touchstart', rest, { once:true, passive:true });
+    }
     thumbsWrap.querySelectorAll('.gal-thumb').forEach(t => t.addEventListener('click', ()=> show(+t.dataset.i)));
     const showArrows = imgs.length > 1;
     if (prev) prev.style.display = showArrows ? '' : 'none';
@@ -1257,7 +1276,7 @@ function wireGallery(initialImgs, isDim, altName){
     idx = (i + imgs.length) % imgs.length;
     img.style.opacity = '0';
     setTimeout(()=>{
-      img.src = thumbSrc(imgs[idx], 1200);
+      img.src = thumbSrc(imgs[idx], GAL_W);
       img.classList.toggle('contain', isDim(idx));
       img.style.opacity = '1';
     }, 160);
@@ -1315,7 +1334,7 @@ function wireGallery(initialImgs, isDim, altName){
          freshly rebuilt track leaves it parked on the old photo — which
          read as "the picture never changes when I pick a color". */
       idx = 0;
-      img.src = thumbSrc(imgs[0], 1200);
+      img.src = thumbSrc(imgs[0], GAL_W);
       img.classList.toggle('contain', isDim(0));
       img.style.opacity = '1';
       thumbsWrap.querySelectorAll('.gal-thumb').forEach((t,n)=> t.classList.toggle('active', n === 0));

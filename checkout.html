@@ -65,9 +65,18 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <title>Checkout | The Pink Room</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<!-- Fonts served from this site (fonts/): no third-party round-trips -->
+<link rel="preload" as="font" type="font/woff2" href="/fonts/PlayfairDisplay.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/Poppins-400.woff2" crossorigin>
+<style>
+@font-face {font-family: 'Playfair Display';font-style: italic;font-weight: 400;font-display: swap;src: url(/fonts/PlayfairDisplay-italic.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Playfair Display';font-style: normal;font-weight: 400;font-display: swap;src: url(/fonts/PlayfairDisplay.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Playfair Display';font-style: normal;font-weight: 500;font-display: swap;src: url(/fonts/PlayfairDisplay.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Poppins';font-style: normal;font-weight: 300;font-display: swap;src: url(/fonts/Poppins-300.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Poppins';font-style: normal;font-weight: 400;font-display: swap;src: url(/fonts/Poppins-400.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Poppins';font-style: normal;font-weight: 500;font-display: swap;src: url(/fonts/Poppins-500.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {font-family: 'Poppins';font-style: normal;font-weight: 600;font-display: swap;src: url(/fonts/Poppins-600.woff2) format('woff2');unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+</style>
 <style>
   :root{
     --cream:#f5f0e8;
@@ -742,7 +751,7 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
   </main>
 
 <script src="analytics.js"></script>
-<script src="i18n.js?v=ram7"></script>
+<script src="i18n.js?v=perf1"></script>
 <script src="checkout.js"></script>
 <script>
 if (window.TPR_I18N) window.TPR_I18N.applyStaticTranslations();
@@ -1381,6 +1390,9 @@ async function handleReceiptFile(file){
   }
 }
 
+/* 64px summary photo: ask Cloudinary for a small one, not the original */
+function coThumb(u){ return String(u || '').replace(/\/image\/upload\/(?!f_auto)/, '/image/upload/f_auto,q_auto,c_limit,w_200/'); }
+
 /* ---------- promo code ---------- */
 async function applyPromo(code){
   const msg = document.getElementById('promoMsg');
@@ -1412,7 +1424,7 @@ function renderSummary(){
 
   const itemsHtml = cart.length ? cart.map(i => `
     <div class="co-summary-item">
-      <div class="co-summary-item-img"><img src="${i.img}" alt="${i.name}"><span class="co-summary-item-qty">${i.qty}</span></div>
+      <div class="co-summary-item-img"><img src="${coThumb(i.img)}" alt="${i.name}" decoding="async"><span class="co-summary-item-qty">${i.qty}</span></div>
       <div class="co-summary-item-info"><b>${i.name}</b><span>${i.variant || ''}</span>${i.cairoOnly ? `<span class="co-cairo-tag">📍 ${t('cairoOnlyTag')}</span>` : ''}</div>
       <div class="co-summary-item-price">${CO.money(i.price * i.qty)}</div>
     </div>`).join('') : `<p class="co-summary-empty">${t('bagEmptyCo')}</p>`;
