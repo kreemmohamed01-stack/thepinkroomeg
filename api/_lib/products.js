@@ -86,7 +86,13 @@ function validateProduct(p){
 
   const slugify = (s) => String(s).toLowerCase().trim()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  const slug = p.slug ? slugify(p.slug) : slugify(p.name);
+  let slug = p.slug ? slugify(p.slug) : slugify(p.name);
+  // An Arabic (or numbers-only) name leaves nothing to build a URL from: add a
+  // short code derived from the name, so it stays the same on every later edit.
+  if (!/[a-z]/.test(slug)){
+    const code = require('crypto').createHash('sha1').update(String(p.name).trim()).digest('hex').slice(0, 8);
+    slug = ['item', slug, code].filter(Boolean).join('-');
+  }
   if (!slug) return { error: 'Could not derive a URL slug from the name.' };
 
   const category = String(p.category).trim();

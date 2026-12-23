@@ -222,6 +222,11 @@ const SITE_STRUCTURE_READY = fetch('/api/products?action=site-structure')
       if (data.categories && Object.keys(data.categories).length) {
         Object.keys(CATEGORIES).forEach(k => delete CATEGORIES[k]);
         Object.assign(CATEGORIES, data.categories);
+        // same category under the dashboard's name: keep the site's full 'ramadan' entry
+        if (CATEGORIES['ramadan-decor']){
+          delete CATEGORIES['ramadan-decor'];
+          if (!data.categories.ramadan) CATEGORIES.ramadan = SEASONAL_CATEGORY_DEFAULTS.ramadan;
+        }
         Object.keys(SEASONAL_CATEGORY_DEFAULTS).forEach(k => { if (!CATEGORIES[k]) CATEGORIES[k] = SEASONAL_CATEGORY_DEFAULTS[k]; });
       }
       if (data.rooms && Object.keys(data.rooms).length) {
@@ -310,12 +315,22 @@ const FILTER_GROUPS = {
    ------------------------------------------------------------ */
 let PRODUCTS = [];
 
+/* The dashboard's saved category list calls Ramadan 'ramadan-decor', while every
+   Ramadan page and link on the site uses 'ramadan'. Treat them as one. */
+function normalizeRamadan(p){
+  const fix = c => c === 'ramadan-decor' ? 'ramadan' : c;
+  return Object.assign({}, p, {
+    category: fix(p.category),
+    extraCategories: (p.extraCategories || []).map(e => Object.assign({}, e, { category: fix(e.category) }))
+  });
+}
+
 const PRODUCTS_READY = fetch('/api/products')
   .then(r => r.json())
   .then(data => {
     if (data && data.ok && Array.isArray(data.products)) {
       PRODUCTS.length = 0;
-      PRODUCTS.push(...data.products);
+      PRODUCTS.push(...data.products.map(normalizeRamadan));
     }
     return PRODUCTS;
   })
