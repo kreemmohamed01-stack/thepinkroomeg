@@ -1,9 +1,7 @@
 /* ============================================================
    THE PINK ROOM — lightweight visitor analytics
    Loaded on every customer-facing page (not the dashboard itself).
-   Sends a pageview on load, a heartbeat every ~25s while the tab is
-   open and visible (powers "active right now" in the dashboard), and
-   exposes trackEvent() for pages to report product/category views and
+   Sends a pageview on load and exposes trackEvent() for pages to report product/category views and
    add-to-cart actions. Nothing here is tied to any real identity —
    `sessionId` is a random id kept in this browser's localStorage,
    purely to count unique visitors instead of raw hits.
@@ -68,48 +66,8 @@
   else setTimeout(flush, 1500);
   addEventListener('pagehide', flush, { once: true });
 
-  /* Heartbeat interval. Each beat is a serverless invocation plus a DB write,
-     so this is the single biggest driver of function usage on the site — at
-     25s a ten-minute visit cost 24 calls. 60s keeps "active right now"
-     accurate (the dashboard treats a session as live for a few minutes after
-     its last beat) while costing well under half as much. */
-  const HEARTBEAT_MS = 60000;
-
-  /* Idle cutoff. Every beat wakes the database, and the database's monthly
-     compute allowance is what runs out (it took the whole dashboard down on
-     30 Nov). A phone left on a product page would otherwise keep the
-     database awake for hours. After IDLE_MS with no touch/scroll/key/click
-     the beats stop; the next interaction sends one and restarts them. */
-  const IDLE_MS = 5 * 60 * 1000;
-  let lastInteraction = Date.now();
-
-  let heartbeatTimer = null;
-  function beat(){
-    if (Date.now() - lastInteraction > IDLE_MS) { stopHeartbeat(); return; }
-    send('heartbeat');
-  }
-  function startHeartbeat(){
-    stopHeartbeat();
-    heartbeatTimer = setInterval(beat, HEARTBEAT_MS);
-  }
-  function stopHeartbeat(){ if (heartbeatTimer) clearInterval(heartbeatTimer); heartbeatTimer = null; }
-  startHeartbeat();
-
-  function onInteract(){
-    const wasIdle = !heartbeatTimer && !document.hidden;
-    lastInteraction = Date.now();
-    if (wasIdle) { send('heartbeat'); startHeartbeat(); }
-  }
-  ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function(ev){
-    addEventListener(ev, onInteract, { passive: true, capture: true });
-  });
-
-  // pause heartbeats on a hidden/backgrounded tab so "active now" doesn't
-  // count tabs nobody is actually looking at
-  document.addEventListener('visibilitychange', ()=>{
-    if (document.hidden) stopHeartbeat();
-    else { lastInteraction = Date.now(); send('heartbeat'); startHeartbeat(); }
-  });
+  /* No heartbeat: each one was a function call plus a database write. The
+     dashboard counts the visitors of the last hour from page views alone. */
 
   window.TPRAnalytics = { trackEvent: send, sessionId };
 })();

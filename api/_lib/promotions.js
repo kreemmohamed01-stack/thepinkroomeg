@@ -37,6 +37,19 @@ async function getActivePromotions() {
   return rows.map(rowToPromotion);
 }
 
+/* When the set of live promotions next changes on its own (ms), or null. The
+   CDN copy of the catalogue must not outlive that moment. */
+async function nextPromotionChange() {
+  if (!sql) return null;
+  const rows = await sql`
+    SELECT min(t) AS at FROM (
+      SELECT starts_at AS t FROM promotions WHERE active = true AND starts_at > now()
+      UNION ALL
+      SELECT expires_at FROM promotions WHERE active = true AND expires_at > now()
+    ) x`;
+  return rows[0] && rows[0].at ? new Date(rows[0].at).getTime() : null;
+}
+
 /* For one product id, the best (largest) live discount percent that
    applies to it, plus which promotion gave it — or null if none does.
    "Best" matters once two campaigns are allowed to run at once and
@@ -80,4 +93,4 @@ function effectivePrice(id, price, salePrice, activePromotions) {
   return Math.max(0, Math.min(discounted, base));
 }
 
-module.exports = { rowToPromotion, getActivePromotions, bestPromotionFor, applyPromotions, effectivePrice };
+module.exports = { nextPromotionChange, rowToPromotion, getActivePromotions, bestPromotionFor, applyPromotions, effectivePrice };

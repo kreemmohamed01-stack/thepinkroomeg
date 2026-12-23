@@ -177,7 +177,7 @@ async function loadAnalytics(){
     if (!d.ok) throw new Error(d.error || 'Could not load analytics.');
 
     $('anStats').innerHTML = `
-      <div class="db-stat gold"><p><span class="live-dot"></span>ACTIVE NOW</p><h3 id="anActiveNow">&mdash;</h3></div>
+      <div class="db-stat gold"><p><span class="live-dot"></span>VISITORS, LAST HOUR</p><h3 id="anActiveNow">&mdash;</h3></div>
       <div class="db-stat"><p>VISITORS TODAY</p><h3>${d.visitorsToday}</h3></div>
       <div class="db-stat"><p>VISITORS THIS WEEK</p><h3>${d.visitorsWeek}</h3></div>
       <div class="db-stat"><p>VISITORS THIS MONTH</p><h3>${d.visitorsMonth}</h3></div>
@@ -216,7 +216,7 @@ async function refreshLiveCount(){
   } catch(e){}
 }
 /* Every poll wakes the database, and the database's monthly compute
-   allowance is what ran out on 30 Nov. So: every 30s (not 10s), only while
+   allowance is what ran out on 30 Nov. So: every 5 min, only while
    this tab is on screen, and only for 10 min after the last touch/click —
    a dashboard left open on a phone no longer keeps the database awake. */
 let liveLastInteraction = Date.now();
@@ -227,7 +227,7 @@ function liveTick(){
 }
 function startLivePolling(){
   if (liveTimer) return;
-  liveTimer = setInterval(liveTick, 30000);
+  liveTimer = setInterval(liveTick, 300000);
 }
 function stopLivePolling(){ if (liveTimer) clearInterval(liveTimer); liveTimer = null; }
 ['pointerdown','keydown','scroll','touchstart'].forEach(ev => addEventListener(ev, ()=>{

@@ -12,7 +12,7 @@ const { sql, dbErrorMessage } = require('../_lib/db');
 const { requireAuth } = require('../_lib/auth');
 
 async function liveCount(req, res) {
-  const rows = await sql`SELECT count(*)::int AS active FROM active_sessions WHERE last_seen > now() - interval '3 minutes'`;
+  const rows = await sql`SELECT count(*)::int AS active FROM active_sessions WHERE last_seen > now() - interval '1 hour'`;
   return res.status(200).json({ ok: true, active: rows[0].active });
 }
 

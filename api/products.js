@@ -18,7 +18,8 @@ const { sql } = require('./_lib/db');
 const { rowToProduct } = require('./_lib/products');
 const { getSetting } = require('./_lib/settings');
 const { sendNewsletterWelcome, verifyUnsubscribeToken } = require('./_lib/notify');
-const { getActivePromotions, applyPromotions } = require('./_lib/promotions');
+const { getActivePromotions, applyPromotions, nextPromotionChange } = require('./_lib/promotions');
+const { cdnCache } = require('./_lib/cdn');
 
 const SITE_URL = 'https://thepinkroomeg.com';
 
@@ -26,17 +27,18 @@ async function siteStructure(req, res) {
   const empty = { categories: null, rooms: null, topSellers: null, homepageContent: null, storeSettings: null, activePromotions: [] };
   if (!sql) return res.status(200).json({ ok: true, ...empty });
   try {
-    const [categories, rooms, topSellers, homepageContent, storeSettings, activePromotions] = await Promise.all([
+    const [categories, rooms, topSellers, homepageContent, storeSettings, activePromotions, until] = await Promise.all([
       getSetting('categories', null),
       getSetting('rooms', null),
       getSetting('top_sellers', null),
       getSetting('homepage_content', null),
       getSetting('store_settings', null),
-      getActivePromotions()
+      getActivePromotions(),
+      nextPromotionChange()
     ]);
     // the banner only needs label/value, not the product id list
     const bannerPromotions = activePromotions.map(p => ({ id: p.id, label: p.label, value: p.value }));
-    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=86400');
+    cdnCache(res, { until });
     return res.status(200).json({ ok: true, categories, rooms, topSellers, homepageContent, storeSettings, activePromotions: bannerPromotions });
   } catch (e) {
     console.error('[products] site-structure error:', e);
@@ -56,6 +58,7 @@ async function listReviews(req, res) {
   `;
   const count = rows.length;
   const average = count ? rows.reduce((s, r) => s + r.rating, 0) / count : 0;
+  cdnCache(res, { fallback: 600 });
   return res.status(200).json({
     ok: true, count, average,
     reviews: rows.map(r => ({ id: r.id, name: r.name, rating: r.rating, title: r.title || '', body: r.body, createdAt: new Date(r.created_at).getTime() }))
@@ -71,7 +74,7 @@ async function listExperienceReviews(req, res) {
     WHERE status = 'approved' ORDER BY created_at DESC LIMIT 40`;
   const agg = await sql`SELECT count(*)::int AS n, COALESCE(avg(rating),0)::float AS a FROM experience_reviews WHERE status = 'approved'`;
   const short = n => { const p = String(n || '').trim().split(/\s+/); return p.length > 1 ? p[0] + ' ' + p[p.length - 1].charAt(0) + '.' : (p[0] || ''); };
-  res.setHeader('Vercel-CDN-Cache-Control', 'max-age=21600, stale-while-revalidate=86400');
+  cdnCache(res, { fallback: 21600 });
   return res.status(200).json({
     ok: true, count: agg[0].n, average: agg[0].a,
     reviews: rows.map(r => ({ name: short(r.name), rating: r.rating, comment: r.comment || '', createdAt: new Date(r.created_at).getTime() }))
@@ -103,7 +106,7 @@ async function submitReview(req, res) {
 
 async function sitemap(req, res) {
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-  res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
+  cdnCache(res, { ttl: 86400, fallback: 3600 });
 
   // NOTE: the site also has prettier /paintings, /products/:slug,
   // /rooms/:room style rewrites defined in vercel.json, but those are
@@ -245,17 +248,15 @@ module.exports = async (req, res) => {
   if (!sql) return res.status(500).json({ ok: false, error: 'Database is not configured.' });
 
   try {
-    const [rows, activePromotions] = await Promise.all([
+    const [rows, activePromotions, until] = await Promise.all([
       sql`SELECT * FROM products WHERE is_hidden = false ORDER BY sort_order ASC, created_at DESC`,
-      getActivePromotions()
+      getActivePromotions(),
+      nextPromotionChange()
     ]);
     const products = applyPromotions(rows.map(rowToProduct), activePromotions);
-    // fresh for 60s, then visitors keep getting the cached copy instantly
-    // while the edge refetches in the background — so nobody waits on the
-    // database, and a dashboard hide/edit reaches the site within about a
-    // minute. (Was 15s; each refetch wakes the database, whose monthly
-    // compute allowance ran out on 30 Nov.)
-    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=86400');
+    // kept on the CDN for hours; a dashboard save or an order clears it (see
+    // _lib/cdn.js), and a campaign's own start/end time shortens it
+    cdnCache(res, { until });
     return res.status(200).json({ ok: true, products });
   } catch (e) {
     console.error('[products] error:', e);

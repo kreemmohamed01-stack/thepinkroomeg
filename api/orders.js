@@ -19,6 +19,7 @@
    GET  /api/orders?action=cart-reminders   — cron only (CRON_SECRET, or the derived key shown on the dashboard)
    ============================================================ */
 
+const { cdnCache, purgeStore } = require('./_lib/cdn');
 const { sql } = require('./_lib/db');
 const { notifyOrder, notifyRejectedOrder, sendRewardEmail, notifyShopReview } = require('./_lib/notify');
 const { validateCoupon } = require('./_lib/coupons');
@@ -489,7 +490,8 @@ async function createOrder(req, res) {
   if (!capi.ok && !capi.skipped) console.error('[orders] Meta CAPI Purchase failed:', capi.error);
 
   // email/WhatsApp and the dashboard push alert go out together; neither throws
-  const [notify, push] = await Promise.all([notifyOrder(order), pushNewOrder(order)]);
+  // the CDN copy of the catalogue is cleared too, so the new stock shows at once
+  const [notify, push] = await Promise.all([notifyOrder(order), pushNewOrder(order), purgeStore()]);
   if (!push.ok && !push.skipped) console.error('[orders] dashboard push alert failed:', push.error || push);
   return res.status(200).json({ ok: true, order: { ...order, _notify: notify } });
 }
@@ -687,7 +689,7 @@ module.exports = async (req, res) => {
       // asked on every page that shows the bag — let Vercel's edge serve it
       // for 5 min so page views don't each wake the database. Vercel's own
       // header, because vercel.json sets no-store on Cache-Control for /api/*.
-      res.setHeader('Vercel-CDN-Cache-Control', 'max-age=3600, stale-while-revalidate=86400');
+      cdnCache(res, { ttl: 86400, fallback: 3600 });
       return res.status(200).json({ ok: true, methods });
     } catch (e) {
       console.error('[orders] shipping-methods error:', e);

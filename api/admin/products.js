@@ -29,6 +29,7 @@
 
 const { sql, dbErrorMessage } = require('../_lib/db');
 const { requireAuth } = require('../_lib/auth');
+const { purgeOnWrite } = require('../_lib/cdn');
 const { rowToProduct, validateProduct } = require('../_lib/products');
 const { notifySubscribersNewProduct } = require('../_lib/notify');
 const { uploadToCloudinary } = require('../_lib/cloudinary');
@@ -353,7 +354,7 @@ async function deleteProduct(req, res) {
   return res.status(200).json({ ok: true });
 }
 
-module.exports = async (req, res) => {
+module.exports = purgeOnWrite(async (req, res) => {
   const session = requireAuth(req, res);
   if (!session) return;
   if (!sql) return res.status(500).json({ ok: false, error: 'Database is not configured.' });
@@ -404,4 +405,4 @@ module.exports = async (req, res) => {
     console.error('[admin/products] error:', e);
     return res.status(500).json({ ok: false, error: dbErrorMessage(e, 'Something went wrong.') });
   }
-};
+});
