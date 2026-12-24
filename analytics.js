@@ -22,6 +22,9 @@
     }
   }
   const sessionId = getSessionId();
+  // only real shoppers are counted: not browsers signed in to the dashboard, nor automated ones
+  let ignore = !!navigator.webdriver;
+  try { ignore = ignore || localStorage.getItem('tpr_owner') === '1'; } catch(e){}
 
   /* Tracking must never compete with rendering for the network or the main
      thread: nothing on the page waits on these calls, and a visitor who
@@ -34,6 +37,7 @@
   var pending = [];
 
   function post(type, extra){
+    if (ignore) return;
     try {
       fetch('/api/track', {
         method: 'POST',
@@ -65,6 +69,7 @@
   if ('requestIdleCallback' in window) requestIdleCallback(flush, { timeout: 3000 });
   else setTimeout(flush, 1500);
   addEventListener('pagehide', flush, { once: true });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) flush(); }); // phones often skip pagehide
 
   /* No heartbeat: each one was a function call plus a database write. The
      dashboard counts the visitors of the last hour from page views alone. */

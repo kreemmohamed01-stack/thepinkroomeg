@@ -18,11 +18,11 @@ module.exports = async (req, res) => {
       recentOrders, recentCustomers, bestSellers
     ] = await Promise.all([
       sql`SELECT COALESCE(sum((pricing->>'total')::numeric), 0)::float AS n FROM orders WHERE payment_status = 'paid'`,
-      sql`SELECT COALESCE(sum((pricing->>'total')::numeric), 0)::float AS n FROM orders WHERE payment_status = 'paid' AND created_at >= date_trunc('month', now())`,
-      sql`SELECT COALESCE(sum((pricing->>'total')::numeric), 0)::float AS n FROM orders WHERE payment_status = 'paid' AND created_at >= date_trunc('month', now()) - interval '1 month' AND created_at < date_trunc('month', now())`,
+      sql`SELECT COALESCE(sum((pricing->>'total')::numeric), 0)::float AS n FROM orders WHERE payment_status = 'paid' AND created_at >= date_trunc('month', now() AT TIME ZONE 'Africa/Cairo') AT TIME ZONE 'Africa/Cairo'`,
+      sql`SELECT COALESCE(sum((pricing->>'total')::numeric), 0)::float AS n FROM orders WHERE payment_status = 'paid' AND created_at >= (date_trunc('month', now() AT TIME ZONE 'Africa/Cairo') - interval '1 month') AT TIME ZONE 'Africa/Cairo' AND created_at < date_trunc('month', now() AT TIME ZONE 'Africa/Cairo') AT TIME ZONE 'Africa/Cairo'`,
 
       sql`SELECT count(*)::int AS n FROM orders`,
-      sql`SELECT count(*)::int AS n FROM orders WHERE created_at >= date_trunc('month', now())`,
+      sql`SELECT count(*)::int AS n FROM orders WHERE created_at >= date_trunc('month', now() AT TIME ZONE 'Africa/Cairo') AT TIME ZONE 'Africa/Cairo'`,
       sql`SELECT count(*)::int AS n FROM orders WHERE order_status = 'pending'`,
       sql`SELECT count(*)::int AS n FROM orders WHERE payment_status = 'pending'`,
 
@@ -31,7 +31,7 @@ module.exports = async (req, res) => {
         SELECT count(*)::int AS n FROM (
           SELECT customer_email FROM orders
           WHERE customer_email IS NOT NULL AND customer_email != ''
-          GROUP BY customer_email HAVING min(created_at) >= date_trunc('month', now())
+          GROUP BY customer_email HAVING min(created_at) >= date_trunc('month', now() AT TIME ZONE 'Africa/Cairo') AT TIME ZONE 'Africa/Cairo'
         ) x
       `,
 

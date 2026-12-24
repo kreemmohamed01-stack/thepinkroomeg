@@ -1,38 +1,107 @@
-/* Visitor statistics are written in batches. Neon bills for every minute the
+/* Visitor statistics are written in batches: Neon bills for every minute the
    database is awake and it stays awake 5 minutes after each query, so one insert
-   per page view kept it running all day. Now a write opens a 90-second window in
-   which views are saved at once; after that, views wait in memory and go in
-   together half an hour later. Orders and customer details never pass through here. */
-const OPEN_MS = 90 * 1000;
+   per page view would keep it running all day.
+
+   Views waiting for the next batch are kept in Vercel's Runtime Cache, NOT only in
+   this server's memory: Vercel freezes and discards servers without warning, and
+   views that lived in memory were lost with them (the visitor count got stuck).
+   Each server writes only its own list, so two servers never overwrite each other.
+   A batch is saved every 30 minutes of traffic, and always when the dashboard opens
+   (drain). If the cache is missing or fails, views go straight to the database:
+   costlier, never lost. `write` must ignore rows it has already saved. */
+const crypto = require('crypto');
+
 const GAP_MS = 30 * 60 * 1000;
-const MAX = 1000;
+const MAX = 400;
+const KEEP_S = 3 * 86400;
+const SAFE_MS = 60 * 1000;
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function createQueue(write) {
-  let items = [], opened = 0, running = null;
+function runtimeCache() {
+  try {
+    const ctx = globalThis[Symbol.for('@vercel/request-context')]?.get?.();
+    const shared = ctx?.cache || (process.env.RUNTIME_CACHE_ENDPOINT && process.env.RUNTIME_CACHE_HEADERS);
+    return shared ? require('@vercel/functions').getCache({ namespace: 'stats' }) : null; // its in-memory stand-in would lose views
+  } catch (e) { return null; }
+}
 
-  function flush() {
-    if (running) return running.then(flush);
-    if (!items.length) return Promise.resolve();
-    const batch = items;
-    items = [];
-    running = Promise.resolve().then(() => write(batch))
-      .catch((e) => { console.error('statistics batch:', e.message); items = batch.concat(items).slice(-MAX); })
-      .finally(() => { running = null; });
-    return running;
+function createQueue(write, { getCache = runtimeCache, now = Date.now } = {}) {
+  const id = crypto.randomUUID();
+  let mine = [], proven = false, draining = null, chain = Promise.resolve();
+  const opts = { ttl: KEEP_S };
+
+  // one unreadable row must not hold back the rest
+  async function save(rows) {
+    if (!rows.length) return;
+    try { await write(rows); } catch (e) {
+      if (!/^2[23]/.test(String(e && e.code))) throw e; // the database itself failed: keep everything
+      if (rows.length === 1) { console.error('statistics: row skipped:', e.message); return; }
+      const half = rows.length >> 1;
+      await save(rows.slice(0, half));
+      await save(rows.slice(half));
+    }
   }
 
+  async function register(cache) {
+    for (let i = 0; i < 4; i++) {
+      const ids = (await cache.get('ids')) || {};
+      if (ids[id] && now() - ids[id] < 3600 * 1000) return true;
+      const live = Object.fromEntries(Object.entries(ids).filter(([, t]) => now() - t < KEEP_S * 1000));
+      await cache.set('ids', { ...live, [id]: now() }, opts);
+      await pause(40 + Math.random() * 80); // another new server may have written at the same moment
+    }
+    return !!((await cache.get('ids')) || {})[id];
+  }
+
+  async function drainNow(cache) {
+    const started = now();
+    const ids = Object.keys((await cache.get('ids')) || {});
+    const lists = await Promise.all(ids.map((k) => cache.get('q:' + k)));
+    const prev = (await cache.get('drained')) || 0;
+    const rows = lists.flatMap((l) => (Array.isArray(l) ? l : [])).filter((r) => Date.parse(r.at) > prev - 2 * SAFE_MS);
+    await save(rows);
+    await cache.set('drained', started, opts);
+  }
+  function drain() {
+    const cache = getCache();
+    if (!cache) return Promise.resolve();
+    return draining ||= drainNow(cache).finally(() => { draining = null; });
+  }
+
+  async function pushOne(item) {
+    const cache = getCache();
+    if (!cache) { await save([item]); return 'saved'; }
+    try {
+      const drained = (await cache.get('drained')) || 0;
+      mine = mine.filter((r) => Date.parse(r.at) > drained - SAFE_MS); // already in the database
+      mine.push(item);
+      await cache.set('q:' + id, mine, opts);
+      if (!(await register(cache))) throw new Error('not registered');
+      if (!proven) { // trust the cache only after reading the view back
+        const back = await cache.get('q:' + id);
+        if (!Array.isArray(back) || !back.some((r) => r.at === item.at)) throw new Error('read-back failed');
+        proven = true;
+      }
+      if (now() - drained > GAP_MS || mine.length >= MAX) {
+        const lock = (await cache.get('lock')) || 0;
+        if (now() - lock > 20000) { await cache.set('lock', now(), opts); await drain(); return 'saved'; }
+      }
+      return 'waiting';
+    } catch (e) {
+      proven = false;
+      console.error('statistics cache:', e.message);
+      await save([item]);
+      return 'saved';
+    }
+  }
+  // one at a time per server, so its list is never written out of order
   function push(item) {
-    items.push(item);
-    const age = Date.now() - opened;
-    if (age < OPEN_MS) return flush();
-    if (age < GAP_MS && items.length < MAX) return Promise.resolve();
-    opened = Date.now();
-    return flush();
+    const run = chain.then(() => pushOne(item));
+    chain = run.catch(() => {});
+    return run;
   }
 
-  // the server is being shut down: save what is still waiting
-  if (process.env.VERCEL) process.once('SIGTERM', () => { flush().finally(() => process.exit(0)); });
-  return { push, flush, size: () => items.length };
+  return { push, drain };
 }
 
 module.exports = { createQueue };

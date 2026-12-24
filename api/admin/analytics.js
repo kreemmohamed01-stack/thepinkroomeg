@@ -10,34 +10,41 @@
    order/payment status breakdowns. See "Advanced Analytics". */
 const { sql, dbErrorMessage } = require('../_lib/db');
 const { requireAuth } = require('../_lib/auth');
+const { queue } = require('../_lib/stats');
 
 async function liveCount(req, res) {
   const rows = await sql`SELECT count(*)::int AS active FROM active_sessions WHERE last_seen > now() - interval '1 hour'`;
   return res.status(200).json({ ok: true, active: rows[0].active });
 }
 
+/* Days, weeks and months are the shop's own (Cairo, with its summer time), not
+   the server's UTC ones, which started "today" at 2 or 3 in the morning. */
+const TZ = 'Africa/Cairo';
+function cairoDate(d) { // 'YYYY-MM-DD' in Cairo
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+function cairoMidnight(ymd) { // the instant that Cairo day starts
+  const utc = Date.parse(ymd + 'T00:00:00Z');
+  for (const h of [3, 2]) { const t = new Date(utc - h * 3600000); if (cairoDate(t) === ymd) return t; }
+  return new Date(utc - 2 * 3600000);
+}
+function addDays(ymd, n) { return new Date(Date.parse(ymd + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
+
 function resolveRange(query) {
-  const now = new Date();
-  const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const startOfMonth = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
+  const now = new Date(), today = cairoDate(now), monthStart = today.slice(0, 8) + '01';
+  const lastDays = (n) => cairoMidnight(addDays(today, 1 - n)); // whole days, today included
 
   switch (query.range) {
-    case 'today': return { start: startOfDay(now), end: now, label: 'Today' };
-    case '7d': return { start: new Date(now.getTime() - 7 * 86400000), end: now, label: 'Last 7 days' };
-    case '30d': return { start: new Date(now.getTime() - 30 * 86400000), end: now, label: 'Last 30 days' };
-    case 'this_month': return { start: startOfMonth(now), end: now, label: 'This month' };
-    case 'last_month': {
-      const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      const end = startOfMonth(now);
-      return { start, end, label: 'Last month' };
-    }
+    case 'today': return { start: cairoMidnight(today), end: now, label: 'Today' };
+    case '7d': return { start: lastDays(7), end: now, label: 'Last 7 days' };
+    case 'this_month': return { start: cairoMidnight(monthStart), end: now, label: 'This month' };
+    case 'last_month': return { start: cairoMidnight(addDays(monthStart, -1).slice(0, 8) + '01'), end: cairoMidnight(monthStart), label: 'Last month' };
     case 'custom': {
-      const from = query.from ? new Date(query.from) : null;
-      const to = query.to ? new Date(query.to) : null;
-      if (!from || isNaN(from) || !to || isNaN(to)) return null;
-      return { start: from, end: new Date(to.getTime() + 86400000), label: 'Custom range' }; // end is exclusive, so include the whole "to" day
+      const ok = (d) => /^\d{4}-\d\d-\d\d$/.test(d || '') && !isNaN(Date.parse(d));
+      if (!ok(query.from) || !ok(query.to)) return null;
+      return { start: cairoMidnight(query.from), end: cairoMidnight(addDays(query.to, 1)), label: 'Custom range' }; // end is exclusive, so include the whole "to" day
     }
-    default: return { start: new Date(now.getTime() - 30 * 86400000), end: now, label: 'Last 30 days' };
+    default: return { start: lastDays(30), end: now, label: 'Last 30 days' };
   }
 }
 
@@ -115,11 +122,12 @@ async function rangeAnalytics(req, res) {
     `,
     sql`
       SELECT latest.session_id, latest.device_type, latest.browser, latest.country, latest.city, latest.path, latest.created_at,
-             -- heuristic, not a certainty: a session that hit the site exactly
-             -- once and never went past the homepage (no product/category view,
-             -- no add-to-cart, no second pageview) is the classic signature of
-             -- an automated scan/monitor rather than a real visitor browsing
-             (hits.n = 1 AND (latest.path = '/' OR latest.path IS NULL)) AS likely_bot
+             -- heuristic, not a certainty: one single homepage hit from a
+             -- desktop outside Egypt looks like an automated scan. A phone, or
+             -- anyone in Egypt, who opens the homepage and leaves is a normal
+             -- visitor (most people coming from an ad do exactly that)
+             (hits.n = 1 AND (latest.path = '/' OR latest.path IS NULL)
+              AND COALESCE(latest.device_type, 'desktop') = 'desktop' AND COALESCE(latest.country, '') <> 'EG') AS likely_bot
       FROM (
         SELECT DISTINCT ON (session_id) session_id, device_type, browser, country, city, path, created_at
         FROM analytics_events
@@ -176,6 +184,9 @@ module.exports = async (req, res) => {
   if (!session) return;
   if (!sql) return res.status(500).json({ ok: false, error: 'Database is not configured.' });
 
+  // save the visits still waiting first, so every figure below is up to the minute
+  try { await queue.drain(); } catch (e) { console.error('[admin/analytics] waiting visits not saved:', e); }
+
   if (req.query.action === 'live') {
     try { return await liveCount(req, res); }
     catch (e) { console.error('[admin/analytics] live error:', e); return res.status(500).json({ ok: false, error: dbErrorMessage(e, 'Could not load live visitor count.') }); }
@@ -190,22 +201,22 @@ module.exports = async (req, res) => {
       visitorsToday, visitorsWeek, visitorsMonth, pageViews30d,
       monthlySales, visitorTrend, topProducts, topCategories, topAddToCart
     ] = await Promise.all([
-      sql`SELECT count(DISTINCT session_id)::int AS n FROM analytics_events WHERE type = 'pageview' AND created_at >= date_trunc('day', now())`,
-      sql`SELECT count(DISTINCT session_id)::int AS n FROM analytics_events WHERE type = 'pageview' AND created_at >= date_trunc('week', now())`,
-      sql`SELECT count(DISTINCT session_id)::int AS n FROM analytics_events WHERE type = 'pageview' AND created_at >= date_trunc('month', now())`,
+      sql`SELECT count(DISTINCT session_id)::int AS n FROM analytics_events WHERE type = 'pageview' AND created_at >= date_trunc('day', now() AT TIME ZONE 'Africa/Cairo') AT TIME ZONE 'Africa/Cairo'`,
+      sql`SELECT count(DISTINCT session_id)::int AS n FROM analytics_events WHERE type = 'pageview' AND created_at >= date_trunc('week', now() AT TIME ZONE 'Africa/Cairo') AT TIME ZONE 'Africa/Cairo'`,
+      sql`SELECT count(DISTINCT session_id)::int AS n FROM analytics_events WHERE type = 'pageview' AND created_at >= date_trunc('month', now() AT TIME ZONE 'Africa/Cairo') AT TIME ZONE 'Africa/Cairo'`,
       sql`SELECT count(*)::int AS n FROM analytics_events WHERE type = 'pageview' AND created_at >= now() - interval '30 days'`,
 
       sql`
         SELECT to_char(date_trunc('month', gs), 'YYYY-MM') AS month,
                COALESCE(o.revenue, 0)::float AS revenue,
                COALESCE(o.orders, 0)::int AS orders
-        FROM generate_series(date_trunc('month', now()) - interval '11 months', date_trunc('month', now()), interval '1 month') AS gs
+        FROM generate_series(date_trunc('month', now() AT TIME ZONE 'Africa/Cairo') - interval '11 months', date_trunc('month', now() AT TIME ZONE 'Africa/Cairo'), interval '1 month') AS gs
         LEFT JOIN (
-          SELECT date_trunc('month', created_at) AS month,
+          SELECT date_trunc('month', created_at AT TIME ZONE 'Africa/Cairo') AS month,
                  sum((pricing->>'total')::numeric) FILTER (WHERE payment_status = 'paid') AS revenue,
                  count(*) AS orders
           FROM orders
-          WHERE created_at >= date_trunc('month', now()) - interval '11 months'
+          WHERE created_at >= (date_trunc('month', now() AT TIME ZONE 'Africa/Cairo') - interval '11 months') AT TIME ZONE 'Africa/Cairo'
           GROUP BY 1
         ) o ON o.month = gs
         ORDER BY 1
@@ -213,11 +224,11 @@ module.exports = async (req, res) => {
 
       sql`
         SELECT to_char(date_trunc('day', gs), 'YYYY-MM-DD') AS day, COALESCE(v.visitors, 0)::int AS visitors
-        FROM generate_series(date_trunc('day', now()) - interval '13 days', date_trunc('day', now()), interval '1 day') AS gs
+        FROM generate_series(date_trunc('day', now() AT TIME ZONE 'Africa/Cairo') - interval '13 days', date_trunc('day', now() AT TIME ZONE 'Africa/Cairo'), interval '1 day') AS gs
         LEFT JOIN (
-          SELECT date_trunc('day', created_at) AS day, count(DISTINCT session_id) AS visitors
+          SELECT date_trunc('day', created_at AT TIME ZONE 'Africa/Cairo') AS day, count(DISTINCT session_id) AS visitors
           FROM analytics_events
-          WHERE type = 'pageview' AND created_at >= date_trunc('day', now()) - interval '13 days'
+          WHERE type = 'pageview' AND created_at >= (date_trunc('day', now() AT TIME ZONE 'Africa/Cairo') - interval '13 days') AT TIME ZONE 'Africa/Cairo'
           GROUP BY 1
         ) v ON v.day = gs
         ORDER BY 1

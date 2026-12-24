@@ -160,6 +160,7 @@
     }
     try {
       if (!d.signedIn){ location.href = 'dashboard-login.html'; return; }
+      try { localStorage.setItem('tpr_owner', '1'); } catch(e){} // the shop's own browsing stays out of the visitor figures (analytics.js)
       const el = $('dbUsername');
       if (el) el.textContent = d.username || '';
       ALERTS.init();
