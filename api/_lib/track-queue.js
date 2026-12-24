@@ -55,9 +55,10 @@ function createQueue(write, { getCache = runtimeCache, now = Date.now } = {}) {
 
   async function drainNow(cache) {
     const started = now();
-    const ids = Object.keys((await cache.get('ids')) || {});
-    const lists = await Promise.all(ids.map((k) => cache.get('q:' + k)));
     const prev = (await cache.get('drained')) || 0;
+    // a server signs in again every hour, so one silent since before the last save has nothing new
+    const ids = Object.entries((await cache.get('ids')) || {}).filter(([, t]) => t > prev - 3600 * 1000 - 2 * SAFE_MS).map(([k]) => k);
+    const lists = await Promise.all(ids.map((k) => cache.get('q:' + k)));
     const rows = lists.flatMap((l) => (Array.isArray(l) ? l : [])).filter((r) => Date.parse(r.at) > prev - 2 * SAFE_MS);
     await save(rows);
     await cache.set('drained', started, opts);
