@@ -427,9 +427,9 @@ async function createOrder(req, res) {
   if (cairoIds.length) {
     const cairoRows = await sql`SELECT name FROM products WHERE id = ANY(${cairoIds}) AND extra->>'cairoOnly' = 'true'`;
     const addr = order.shippingAddress || {};
-    const inZone = (addr.country || 'EG') === 'EG' && String(addr.governorate || '').trim().toLowerCase() === 'giza';
-    if (cairoRows.length && !inZone) {
-      return res.status(400).json({ ok: false, error: `"${cairoRows[0].name}" is delivered within Giza only. For delivery elsewhere, please message us on WhatsApp and we will arrange it with you.` });
+    const inCairo = (addr.country || 'EG') === 'EG' && ['cairo', 'giza'].includes(String(addr.governorate || '').trim().toLowerCase());
+    if (cairoRows.length && !inCairo) {
+      return res.status(400).json({ ok: false, error: `"${cairoRows[0].name}" is delivered within Cairo and Giza only. For delivery elsewhere, please message us on WhatsApp and we will arrange it with you.` });
     }
   }
 

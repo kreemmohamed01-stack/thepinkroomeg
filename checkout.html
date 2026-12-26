@@ -751,7 +751,7 @@ src="https://www.facebook.com/tr?id=1112698284528072&ev=PageView&noscript=1"
   </main>
 
 <script src="analytics.js?v=3"></script>
-<script src="i18n.js?v=giza2"></script>
+<script src="i18n.js?v=giza1"></script>
 <script src="checkout.js"></script>
 <script>
 if (window.TPR_I18N) window.TPR_I18N.applyStaticTranslations();
@@ -931,7 +931,7 @@ function applyCairoLock(){
   const items = CO.loadCart().filter(i => i && i.cairoOnly);
   const country = inCountry.value || 'EG';
   const gov = country === 'EG' ? inGov.value : inGovText.value.trim();
-  const outside = !!(items.length && gov && !(country === 'EG' && gov === 'Giza'));
+  const outside = !!(items.length && gov && !(country === 'EG' && (gov === 'Cairo' || gov === 'Giza')));
   const box = $('cairoOutBox');
   box.hidden = !outside;
   placeOrderBtn.disabled = outside;
