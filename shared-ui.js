@@ -680,7 +680,7 @@ window.tprFromLabel = function(){ return document.documentElement.lang === 'ar' 
     // customer can still pick any governorate, but is pointed to WhatsApp
     // to arrange that delivery personally
     const cairoItems = cart.filter(i => i && i.cairoOnly);
-    const outGov = govSel.value && govSel.value !== 'Cairo' ? govSel.selectedOptions[0].textContent : '';
+    const outGov = govSel.value && !['Cairo','Giza'].includes(govSel.value) ? govSel.selectedOptions[0].textContent : '';
     const cairoNote = $('tprCairoNote');
     cairoNote.hidden = !(cairoItems.length && outGov);
     if (!cairoNote.hidden){
