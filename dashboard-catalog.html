@@ -26,6 +26,8 @@
   .cs-sub-row input{flex:1;border:1px solid var(--line);padding:8px 10px;border-radius:3px;font-size:12px;}
   .cs-sub-row button{background:none;border:none;color:var(--err);cursor:pointer;font-size:16px;line-height:1;padding:0 4px;}
   .cs-sub-add{font-size:11px;color:var(--gold);background:none;border:none;cursor:pointer;letter-spacing:.5px;margin-top:2px;}
+  .cs-photo{display:block;width:120px;height:150px;object-fit:cover;border-radius:5px;margin-bottom:8px;border:1px solid var(--line);}
+  .cs-photo[hidden]{display:none;}
   .cs-actions{display:flex;gap:12px;align-items:center;margin-top:6px;margin-bottom:32px;}
 
   .cs-ts-search{position:relative;margin-bottom:18px;}
@@ -64,12 +66,18 @@
 
         <!-- ===== CATEGORIES ===== -->
         <div class="cs-panel active" id="panelCats">
-          <p style="font-size:12px;color:var(--ink-soft);margin-bottom:16px">These are the categories customers browse by and that the Products page's "Category" dropdown offers. Adding one here makes it assignable to products immediately — it won't get a homepage card or menu link on its own, so mention it if you'd like that added too.</p>
+          <p style="font-size:12px;color:var(--ink-soft);margin-bottom:16px">These are the categories customers browse by and that the Products page's "Category" dropdown offers. A new one appears on the homepage and in the menu as soon as you save it, and can be picked when adding products.</p>
+          <div class="cs-card" id="newCat">
+            <div class="db-field"><label>New category name</label><input type="text" id="newCatName" placeholder="e.g. Rugs — سجاد"></div>
+            <div class="db-field"><label>Photo</label>
+              <img id="newCatPreview" class="cs-photo" alt="" hidden>
+              <input type="file" id="newCatFile" accept="image/*">
+              <input type="hidden" id="newCatHero">
+            </div>
+            <button class="db-save" id="btnAddCat" type="button" style="width:auto;padding:13px 28px">ADD &amp; SAVE CATEGORY</button>
+            <p class="db-save-msg" id="newCatMsg"></p>
+          </div>
           <div id="catList"></div>
-          <button class="db-add" id="btnAddCat" style="margin-bottom:16px">
-            <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            ADD CATEGORY
-          </button>
           <div class="cs-actions">
             <button class="db-save" id="btnSaveCats" style="width:auto;padding:0 28px">SAVE CATEGORIES</button>
             <p class="db-save-msg" id="catMsg"></p>
@@ -140,7 +148,11 @@ function catCard(id, c){
     <span class="cs-id-tag">id: ${escAttr(id)}</span>
     <div class="db-field"><label>Name</label><input type="text" class="fName" value="${escAttr(c.name || '')}"></div>
     <div class="db-field"><label>Description</label><textarea class="fDesc">${escHtml(c.description || '')}</textarea></div>
-    <div class="db-field"><label>Hero image path</label><input type="text" class="fHero" value="${escAttr(c.hero || '')}" placeholder="e.g. categ photos/example.png"></div>
+    <div class="db-field"><label>Photo</label>
+      <img class="cs-photo" src="${escAttr(/^https:/.test(c.hero || '') ? c.hero : (c.hero || '').replace(/\.(png|jpe?g)$/, '.webp'))}" alt="" ${c.hero ? '' : 'hidden'}>
+      <input type="file" class="fPhoto" accept="image/*">
+      <input type="hidden" class="fHero" value="${escAttr(c.hero || '')}">
+    </div>
     <div class="cs-subs">
       <label style="font-size:10.5px;letter-spacing:1.2px;color:var(--ink-soft);display:block;margin-bottom:8px">SUBCATEGORIES</label>
       <div class="cs-sub-list">${subs}</div>
@@ -185,9 +197,12 @@ function collectCatsFromDom(){
     const id = card.dataset.id;
     const subcategories = Array.from(card.querySelectorAll('.cs-sub-row')).map(row=>{
       const name = row.querySelector('.fSubName').value.trim();
-      return name ? { slug: slugify(name), name } : null;
+      if (!name) return null;
+      const old = ((categories[id] || {}).subcategories || []).find(s => s.name === name);
+      return { slug: (old && old.slug) || slugify(name) || 'sub-' + Math.random().toString(36).slice(2, 8), name };
     }).filter(Boolean);
     categories[id] = {
+      ...categories[id],
       name: card.querySelector('.fName').value.trim() || id,
       description: card.querySelector('.fDesc').value.trim(),
       hero: card.querySelector('.fHero').value.trim(),
@@ -196,29 +211,84 @@ function collectCatsFromDom(){
   });
 }
 
-$('btnAddCat').addEventListener('click', ()=>{
-  const name = prompt('Category name (e.g. "Rugs"):');
-  if (!name || !name.trim()) return;
-  const id = slugify(name);
-  if (!id){ toast('Enter a valid name.', 'bad'); return; }
-  if (categories[id]){ toast('That category already exists.', 'bad'); return; }
-  collectCatsFromDom();
-  categories[id] = { name: name.trim(), description: '', hero: '', subcategories: [] };
-  renderCats();
-});
-
-$('btnSaveCats').addEventListener('click', async ()=>{
-  const btn = $('btnSaveCats'), msg = $('catMsg');
-  collectCatsFromDom();
-  btn.disabled = true; msg.className = 'db-save-msg';
+/* shrink to 1600px JPEG, then upload — same endpoint as product photos */
+function compressImage(file){
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read this image. Try a JPG or PNG.')); };
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.src = url;
+  });
+}
+let uploading = 0;
+async function uploadPhoto(input, hidden, preview){
+  const file = input.files && input.files[0];
+  if (!file) return;
+  uploading++; toast('Uploading photo…');
   try {
+    const r = await fetch('/api/admin/products?action=upload', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ filename:file.name, dataUrl: await compressImage(file) }) });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'Upload failed.');
+    hidden.value = d.url; preview.src = d.url; preview.hidden = false;
+    toast('Photo uploaded.', 'ok');
+  } catch(e){ input.value = ''; toast(e.message, 'bad'); }
+  finally { uploading--; }
+}
+$('catList').addEventListener('change', e => {
+  if (!e.target.classList.contains('fPhoto')) return;
+  const box = e.target.parentElement;
+  uploadPhoto(e.target, box.querySelector('.fHero'), box.querySelector('.cs-photo'));
+});
+$('newCatFile').addEventListener('change', e => uploadPhoto(e.target, $('newCatHero'), $('newCatPreview')));
+
+async function saveCats(msg){
+  msg.className = 'db-save-msg';
+  try {
+    if (uploading) throw new Error('Wait for the photo to finish uploading.');
     const r = await fetch('/api/admin/settings', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ key:'categories', value:categories }) });
     const d = await r.json();
     if (!d.ok) throw new Error(d.error || 'Save failed.');
     msg.textContent = 'Saved — live on the site now.'; msg.className = 'db-save-msg show ok';
     toast('Categories saved.', 'ok');
-  } catch(e){ msg.textContent = e.message; msg.className = 'db-save-msg show bad'; }
-  finally { btn.disabled = false; }
+    return true;
+  } catch(e){ msg.textContent = e.message; msg.className = 'db-save-msg show bad'; toast(e.message, 'bad'); return false; }
+}
+
+let loaded = false;
+$('btnAddCat').addEventListener('click', async ()=>{
+  const name = $('newCatName').value.trim(), hero = $('newCatHero').value, msg = $('newCatMsg');
+  if (!loaded) return toast('Still loading, try again in a second.', 'bad');
+  if (uploading) return toast('Wait for the photo to finish uploading.', 'bad');
+  if (!name) return toast('Write the category name.', 'bad');
+  if (!hero) return toast('Choose a photo for the category.', 'bad');
+  if (Object.values(categories).some(c => String(c.name).toLowerCase() === name.toLowerCase())) return toast('That category already exists.', 'bad');
+  let id = slugify(name) || 'cat-' + Date.now().toString(36);
+  if (categories[id] || id === 'all' || id === 'ramadan') id += '-' + Date.now().toString(36);
+  const btn = $('btnAddCat'); btn.disabled = true;
+  collectCatsFromDom();
+  categories[id] = { name, description: '', hero, subcategories: [] };
+  if (await saveCats(msg)) {
+    renderCats();
+    $('newCatName').value = ''; $('newCatHero').value = ''; $('newCatFile').value = ''; $('newCatPreview').hidden = true;
+  } else delete categories[id];
+  btn.disabled = false;
+});
+
+$('btnSaveCats').addEventListener('click', async ()=>{
+  const btn = $('btnSaveCats');
+  if (!loaded) return toast('Still loading, try again in a second.', 'bad');
+  collectCatsFromDom();
+  btn.disabled = true;
+  await saveCats($('catMsg'));
+  btn.disabled = false;
 });
 
 /* ========================================================== ROOMS */
@@ -375,6 +445,7 @@ async function load(){
     if (!productsD.ok) throw new Error(productsD.error || 'Could not load products.');
 
     categories = settingsD.settings.categories || {};
+    loaded = true;
     rooms = settingsD.settings.rooms || {};
     topSellerIds = (settingsD.settings.top_sellers || []).slice();
     allProducts = productsD.products;

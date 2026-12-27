@@ -209,6 +209,63 @@ let STORE_SETTINGS = {
    list (never a placeholder/fake campaign). */
 let ACTIVE_PROMOTIONS = [];
 
+function applySavedCategories(saved){
+  if (!saved || !Object.keys(saved).length) return;
+  Object.keys(CATEGORIES).forEach(k => delete CATEGORIES[k]);
+  Object.assign(CATEGORIES, saved);
+  // same category under the dashboard's name: keep the site's full 'ramadan' entry
+  if (CATEGORIES['ramadan-decor']){
+    delete CATEGORIES['ramadan-decor'];
+    if (!saved.ramadan) CATEGORIES.ramadan = SEASONAL_CATEGORY_DEFAULTS.ramadan;
+  }
+  Object.keys(SEASONAL_CATEGORY_DEFAULTS).forEach(k => { if (!CATEGORIES[k]) CATEGORIES[k] = SEASONAL_CATEGORY_DEFAULTS[k]; });
+}
+// last saved list, so a dashboard-added category is known before the network answers
+try { applySavedCategories(JSON.parse(localStorage.getItem('tpr_cats'))); } catch(e){}
+
+/* Categories added from the dashboard (the others already have their own home
+   card and menu link in the page). They show once they have a photo. */
+const PAGE_CATEGORIES = ['paintings','accessories','lighting','furniture','wall-art','plants','sale-offers','christmas-decor','ramadan','ramadan-decor'];
+function catPhoto(url){ return String(url).replace('/image/upload/', '/image/upload/f_auto,q_auto,c_limit,w_800/'); }
+function showSavedCategories(){
+  const custom = Object.keys(CATEGORIES).filter(k => !PAGE_CATEGORIES.includes(k) && CATEGORIES[k].hero);
+  const grid = document.querySelector('.cats-grid');
+  if (grid){
+    grid.querySelectorAll('.cat-card.added').forEach(el => el.remove());
+    // a new photo uploaded for one of the page's own categories
+    grid.querySelectorAll('a.cat-card').forEach(a => {
+      const c = CATEGORIES[(a.getAttribute('href').split('cat=')[1] || '')];
+      const img = a.querySelector('.cat-card-img');
+      if (img && c && /^https:/.test(c.hero || '')) img.style.backgroundImage = 'url("' + catPhoto(c.hero) + '")';
+    });
+    const model = grid.querySelector('a.cat-card[href$="cat=plants"] .cat-cta');
+    custom.forEach(k => {
+      const a = document.createElement('a');
+      a.className = 'cat-card added';
+      a.href = 'category.html?cat=' + encodeURIComponent(k);
+      a.innerHTML = '<div class="cat-card-img"></div><div class="cat-card-veil"></div><div class="cat-card-body"><h3></h3><i class="cat-rule"></i></div>';
+      a.querySelector('.cat-card-img').style.backgroundImage = 'url("' + catPhoto(CATEGORIES[k].hero) + '")';
+      a.querySelector('h3').textContent = CATEGORIES[k].name;
+      if (model) a.querySelector('.cat-card-body').appendChild(model.cloneNode(true));
+      grid.appendChild(a);
+    });
+  }
+  const nav = document.querySelector('.tpr-menu-nav');
+  if (nav){
+    nav.querySelectorAll('a.added').forEach(el => el.remove());
+    const before = nav.querySelector('a[href="category.html?cat=sale-offers"]');
+    custom.forEach(k => {
+      const a = document.createElement('a');
+      a.className = 'added';
+      a.href = 'category.html?cat=' + encodeURIComponent(k);
+      a.textContent = CATEGORIES[k].name;
+      nav.insertBefore(a, before);
+    });
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showSavedCategories);
+else setTimeout(showSavedCategories);
+
 /* Refreshes CATEGORIES / ROOMS / TOP_SELLER_IDS from the dashboard's
    real settings, mutating each IN PLACE (never reassigned) so anything
    holding a reference to these exact objects/array sees the update —
@@ -220,14 +277,9 @@ const SITE_STRUCTURE_READY = fetch('/api/products?action=site-structure')
   .then(data => {
     if (data && data.ok) {
       if (data.categories && Object.keys(data.categories).length) {
-        Object.keys(CATEGORIES).forEach(k => delete CATEGORIES[k]);
-        Object.assign(CATEGORIES, data.categories);
-        // same category under the dashboard's name: keep the site's full 'ramadan' entry
-        if (CATEGORIES['ramadan-decor']){
-          delete CATEGORIES['ramadan-decor'];
-          if (!data.categories.ramadan) CATEGORIES.ramadan = SEASONAL_CATEGORY_DEFAULTS.ramadan;
-        }
-        Object.keys(SEASONAL_CATEGORY_DEFAULTS).forEach(k => { if (!CATEGORIES[k]) CATEGORIES[k] = SEASONAL_CATEGORY_DEFAULTS[k]; });
+        applySavedCategories(data.categories);
+        try { localStorage.setItem('tpr_cats', JSON.stringify(data.categories)); } catch(e){}
+        setTimeout(showSavedCategories);
       }
       if (data.rooms && Object.keys(data.rooms).length) {
         Object.keys(ROOMS).forEach(k => delete ROOMS[k]);
